@@ -50,7 +50,10 @@ const en = {
     },
     "approveJoin": "Approve join",
     "saveOrgToUploadFilesMsg": "Save organization in order to upload files",
-    "design": "Design"
+    "design": "Design",
+    "design-landingPage": "Landing page design",
+    "design-email": "Newsletter design",
+    "allowDesignSelection": "Allow design selection",
   },
   "musicArtistLocales": {
     "artistSettings": "Artist settings",
@@ -114,7 +117,8 @@ const he = {
     "saveOrgToUploadFilesMsg": "שמור את הארגון על מנת להעלות קבצים",
     "design": "עיצוב",
     "design-landingPage": "עיצוב דף נחיתה",
-    "design-email": "עיצוב מייל הפצה"
+    "design-email": "עיצוב מייל הפצה",
+    "allowDesignSelection": "אפשר לבחור עיצוב",
   },
   "musicArtistLocales": {
     "artistSettings": "הגדרות אמן",

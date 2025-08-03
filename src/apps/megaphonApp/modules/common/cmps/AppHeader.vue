@@ -45,7 +45,7 @@
           <template v-if="isUserWatchOnly">
             <button class="nav-item logout-btn" @click="logout">{{$t('authLocales.logout')}}</button>
             <router-link class="nav-item edit-btn" :to="{ name: 'AccountEditModal', params: { id: loggedUser._id } }">{{$t('authLocales.editUserDetails')}}</router-link>
-            <router-link class="nav-item org-header flex align-center gap10 small-screen-item" :to="{name: 'SettingsPage'}">
+            <router-link class="nav-item org-header flex align-center gap10 small-screen-item" :to="{name: 'SettingsPage', params: {organizationId: orgId} }">
               <img :src="require('@/assets/images/icons/settings.png')" class="icon" alt=""/>
             </router-link>
           </template>
@@ -55,7 +55,7 @@
 
         <div class="flex align-center gap20 height-all wide-screen-item" v-if="isUserWatchOnly">
           <template>
-            <router-link class="nav-list-item org-header flex align-center gap10" :to="{name: 'SettingsPage'}">
+            <router-link class="nav-list-item org-header flex align-center gap10" :to="{name: 'SettingsPage', params: {organizationId: orgId}}">
               <!-- <p>{{$t('settingsLocales.settings')}}</p> -->
               <img :src="require('@/assets/images/icons/settings.png')" class="icon" alt=""/>
             </router-link>

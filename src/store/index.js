@@ -65,7 +65,7 @@ export default new Vuex.Store({
   },
   actions: {
     setSelectedTheme({commit, rootGetters}, { theme, selector }) {
-      commit({type: 'setTheme', theme})
+      commit({type: 'setTheme', theme});
       dynamicCssPagesService.setDynamicStylingThemeEl(theme, selector, rootGetters['settings/uiConfig']?.remSize);
     },
     clearTheme({commit, rootGetters}, { }) {

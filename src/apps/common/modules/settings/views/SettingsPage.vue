@@ -66,12 +66,21 @@ export default {
       return this.$te(key) ? this.$t(key) : subKey;
     },
   },
-  created() {
+  async created() {
+    let orgId = this.$route.params.organizationId;
+    if (orgId == '-1') orgId = '';
+    if (orgId) {
+      console.log('LOADING!')
+      await this.$store.dispatch({ type: 'organization/loadItem', id: orgId });
+      console.log('GOT!', this.org);
+    }
+
     this.settings = JSON.parse(JSON.stringify(this.$store.getters['settings/settings']));
     if (!this.uiConfig.themesByOrg) this.uiConfig.themesByOrg = { default: [] };
     if (this.org) {
       if (!this.uiConfig.themesByOrg[this.org._id]) this.uiConfig.themesByOrg[this.org._id] = {};
     }
+
   },
   watch: {
     uiConfig: {

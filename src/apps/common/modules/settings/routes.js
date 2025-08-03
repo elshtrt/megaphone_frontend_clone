@@ -9,9 +9,19 @@ export const settingsRoutes = [
     children: [
       {
         name: 'SettingsPage',
-        path: '/',
+        path: 's/:organizationId?',
         component: SettingsPage
-      }
+      },
+      // {
+      //   name: 'SettingsPage',
+      //   path: '/',
+      //   component: SettingsPage
+      // },
+      // {
+      //   name: 'SettingsPage',
+      //   path: ':organizationId?',
+      //   component: SettingsPage
+      // }
     ]
   }
 ]

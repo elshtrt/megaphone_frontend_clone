@@ -106,28 +106,9 @@ export default {
     this.$store.commit('setIsScreenWide');
     window.addEventListener('resize', () => this.$store.commit('setIsScreenWide'));
 
-    // this.displayUiConfig();
     
     evEmmiter.on('app_config_update', this.displayUiConfig);
     evEmmiter.on('set_locale', this.setLocale);
-
-    // const on2AuthCb = async (endPoint) => {
-    //   // evEmmiter.off('needs_2_factor_auth', on2AuthCb);
-    //   try {
-    //     if (this.loggedUser) await this.$store.dispatch({ type: 'auth/makeSecondFactorAuthPass' });
-    //     const pass = await alertService.Prompt(this.$t('authLocales.required2FactorAthMsg'), this.$t('authLocales.password'));
-    //     await this.$store.dispatch({ type: 'auth/finish2FactorAuth', pass });
-    //     if (endPoint) this.$router.push(endPoint);
-    //     evEmmiter.on('needs_2_factor_auth', on2AuthCb);
-    //   } catch(err) {
-    //     if (err.needs2FactorAuth) on2AuthCb();
-    //     // else evEmmiter.on('needs_2_factor_auth', on2AuthCb);
-    //   }
-    //   // finally {
-    //   //   evEmmiter.on('needs_2_factor_auth', on2AuthCb);
-    //   // }
-    // }
-    // evEmmiter.on('needs_2_factor_auth', on2AuthCb);
 
 
     if (!appConfig.client) {
@@ -135,10 +116,7 @@ export default {
       if (appConfig.singleOrgMode) {
         appConfig.appOrganization = await this.$store.dispatch({type: 'organization/loadItem', id: appConfig.appOrganizationId, dontSet: true, isToInheritData: true })
         this.$store.commit({ type: 'setRootOrg', org: appConfig.appOrganization, isClient: false });
-        // this.$store.commit({ type: 'setSelectedTheme', theme: dynamicCssPagesService.getRelevantThemeForOrg(appConfig.appOrganization, false, this.uiConfig, this.$store.getters.selectedAppData, '.megaphon-app'), selector:  '.megaphon-app' });
-        // setStylingForOrgTheme(appConfig.appOrganization, '.megaphon-app');
       }
-      // this.setTheme(false);
       await this.initUser(true);
       this.isLoading = false;
       this.displayUiConfig();
@@ -149,12 +127,6 @@ export default {
     appConfig.appOrganization = org;
     appConfig.appOrganizationId = org?._id;
     await this.initSelectedApp(org);
-    // setStylingForOrgTheme(org, '.'+this.selectedAppData.name, true);
-    // this.setTheme(true);
-    // this.$store.commit({ type: 'setSelectedTheme', theme: dynamicCssPagesService.getRelevantThemeForOrg(appConfig.appOrganization, true, this.uiConfig, this.$store.getters.selectedAppData, '.'+this.selectedAppData.name), selector:  '.'+this.selectedAppData.name });
-    // document.title = org.name;
-    // if (this.selectedAppData?.params?.title) document.title = this.selectedAppData.params.title;
-    // this.setOrgStyling(org);
 
     await this.initUser(org.requireAuth);
     this.isLoading = false;
@@ -167,7 +139,8 @@ export default {
     setTheme() {
       const isClient = appConfig.client;
       const selector = isClient ? '.'+this.selectedAppData.name : '.megaphon-app';
-      this.$store.dispatch({ type: 'setSelectedTheme', theme: appConfig.appOrganization || this.org ? dynamicCssPagesService.getRelevantThemeForOrg(appConfig.appOrganization || this.org, isClient, this.uiConfig, this.$store.getters.selectedAppData, selector) : allThemes[0], selector });
+      this.$store.dispatch({ type: 'setSelectedTheme', theme: dynamicCssPagesService.getRelevantThemeForOrg(appConfig.appOrganization || this.org, isClient, this.uiConfig, this.$store.getters.selectedAppData, selector), selector });
+      // this.$store.dispatch({ type: 'setSelectedTheme', theme: appConfig.appOrganization || this.org ? dynamicCssPagesService.getRelevantThemeForOrg(appConfig.appOrganization || this.org, isClient, this.uiConfig, this.$store.getters.selectedAppData, selector) : allThemes[0], selector });
     },
 
     async initUser(requireAuth = false) {
@@ -191,17 +164,9 @@ export default {
       } else {
         if (this.$route.meta.reportReleaseOpen) {
           const releaseId = this.$route.params[this.$route.meta.releaseIdParamName];
-          // const token = this.$route.query.token;
-          // const origin = this.$route.query.token;
           distributionService.reportReleaseOpened(releaseId, this.$route.query);
         }
       }
-      // else {
-      //   if (this.$route.params.organizationId) return;
-      //   const firstOrg = this.loggedUser.organizations.filter(c => c.organizationId != '-1')[0];
-      //   if (!firstOrg) return;
-      //   this.$router.push({name: 'ReleasePage', params: {organizationId: firstOrg.organizationId}});
-      // }
     },
     setLocale(lang = this.uiConfig?.locale) {
       // let locale = this.uiConfig.locale;

@@ -63,7 +63,7 @@
         </div>
         
         <div class="nav-list-preview">
-          <router-link class="nav-list-item item-header flex align-center gap10" :to="{name: 'SettingsPage'}">
+          <router-link class="nav-list-item item-header flex align-center gap10" :to="{name: 'SettingsPage', params:{organizationId: selectedOrgId}}">
             <p>
               <span class="hover-pop flex align-center gap10">
                 <div v-html="svgs.settings" class="svg-parrent"></div>
