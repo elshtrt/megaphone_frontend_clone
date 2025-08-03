@@ -357,7 +357,7 @@ export default {
     compareContacts(con1, con2) {
       let areTheSame = false;
       if (con1.email) areTheSame = con1.email === con2.email;
-      else if (con1.mobile) areTheSame = con1.mobile === con2.mobile;
+      if (con1.mobile) areTheSame = con1.mobile === con2.mobile;
       return areTheSame;
     },
 
