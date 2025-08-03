@@ -46,7 +46,6 @@ export default {
       })
     },
     allTags() {
-      console.log(this.$store.getters['tag/items']);
       return this.$store.getters['tag/items'];
     }
   },

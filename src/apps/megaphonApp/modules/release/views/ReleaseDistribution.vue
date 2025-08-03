@@ -130,7 +130,7 @@
               </div>
               <div v-for="list in emailLists" :key="list._id" class="table-item-preview gap10 list-item flex align-center space-between " @click="selectMailingList(list)">
                 <p>{{list.title}}</p>
-                <button @click.stop="onRemoveMailingList(list)">✖</button>
+                <button v-if="list.organizationId === organizationId" @click.stop="onRemoveMailingList(list)">✖</button>
               </div>
             </div>
           </template>
@@ -195,6 +195,7 @@
         v-if="showDesign"
         :release="release"
         :organization="org"
+        :disabled="true"
       />
     </template>
     <Loader :fullScreen="true" v-if="isLoading" 
@@ -356,7 +357,7 @@ export default {
     compareContacts(con1, con2) {
       let areTheSame = false;
       if (con1.email) areTheSame = con1.email === con2.email;
-      if (con1.mobile) areTheSame = con1.mobile === con2.mobile;
+      else if (con1.mobile) areTheSame = con1.mobile === con2.mobile;
       return areTheSame;
     },
 
@@ -446,8 +447,12 @@ export default {
 
 
     async getMailingLists() {
-      const listsData = await mailingListService.queryMailingLists(this.organizationId);
-      this.emailLists = listsData.items;
+      const listsData = await mailingListService.queryMailingLists(this.organizationId, true);
+      this.emailLists = listsData.items.sort((a, b) => {
+        if (a.organizationId === b.organizationId) return 0;
+        if (a.organizationId == '-1') return 1;
+        if (b.organizationId == '-1') return -1;
+      });
       // this.isLoadingLocal = true;
       // try {
       //   const listsData = await mailingListService.queryMailingLists(this.organizationId);

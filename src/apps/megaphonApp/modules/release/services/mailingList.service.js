@@ -13,8 +13,8 @@ export const mailingListService = {
 function getMailingList(organizationId, id) {
   return httpService.get(`${ENDPOINT}/${organizationId}/${id}`);
 }
-function queryMailingLists(organizationId) {
-  return httpService.get(`${ENDPOINT}/${organizationId}`);
+function queryMailingLists(organizationId, includeGlobalLists) {
+  return httpService.get(`${ENDPOINT}/${organizationId}`, { includeGlobalLists });
 }
 function addMailingList(organizationId, mailingListItem) {
   return httpService.post(`${ENDPOINT}/${organizationId}/`, mailingListItem);

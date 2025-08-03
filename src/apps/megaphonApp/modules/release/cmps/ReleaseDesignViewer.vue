@@ -12,7 +12,7 @@
           {value: 'mobile', img: require('@/apps/megaphonApp/assets/images/devices/mobile.png')},
         ]"/>
         <FormInput
-          v-if="organization.allowDesignSelection && (allTemplates.length > 1)"
+          v-if="!disabled && organization.allowDesignSelection && (allTemplates.length > 1)"
           type="select"
           :value="release.design[designTypeKey] || allTemplates[0]?.id || ''"
           @change="val => $emit('design-template-updated', designTypeKey, val)"
@@ -48,6 +48,9 @@ export default {
     },
     randUrlId: { // helps to reload iframe when needed;
       type: String
+    },
+    disabled: {
+      type: Boolean
     }
   },
   data() {
@@ -75,9 +78,9 @@ export default {
           return { width: '100%', height: '100vh' }
           // return { width: '100%', height: '100%' }
         case 'tablet': 
-          return { width: '50%', height: '100vh' }
+          return { width: '100%', 'max-width': '700px', height: '100vh' }
         case 'mobile': 
-          return { width: '400px', height: '100vh' }
+          return { width: '100%', 'max-width': '400px', height: '100vh' }
       }
     },
   }

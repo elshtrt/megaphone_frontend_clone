@@ -93,7 +93,8 @@ export default {
         return;
       }
       const mailingListName = await alertService.Prompt(this.$t('contactLocales.alerts.saveAsMailingListPromptMsg'), this.$t('name'));
-      this.$store.commit({type: 'contact/setProp', key: 'isLoading', value: true});
+      // this.$store.commit({type: 'contact/setProp', key: 'isLoading', value: true});
+      this.$store.commit({type: 'contact/setLoading', key: 'isLoading', val: true});
       try {
         const data = new FormData();
         data.append('file', files[0]);
@@ -103,7 +104,8 @@ export default {
         alertService.toast({type: 'danger', msg: this.$t('contactLocales.alerts.cantUploadContactsError')});
       }
       this.contactsFiles = null;
-      this.$store.commit({type: 'contact/setProp', key: 'isLoading', value: false});
+      // this.$store.commit({type: 'contact/setProp', key: 'isLoading', value: false});
+      this.$store.commit({type: 'contact/setLoading', key: 'isLoading', val: false});
       this.getAllContacts();
     }
   },
