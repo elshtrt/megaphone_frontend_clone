@@ -39,7 +39,6 @@ export default {
 
 <style lang="scss">
 @import '@/assets/styles/global/index';
-@import '@/assets/styles/themes/index';
 .costume-nav-bar {
   a {
     font-weight: normal;

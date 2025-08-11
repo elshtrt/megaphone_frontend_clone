@@ -141,7 +141,7 @@ export default {
       height: em(17px);
       // padding: 0.em(5px);
       border-radius: 50%;
-      background-color: #fff;
+      // background-color: #fff;
       // height: 100%;
       // width: 100%;
     }

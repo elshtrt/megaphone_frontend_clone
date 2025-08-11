@@ -115,7 +115,7 @@ export default {
   },
   created() {
     // this.filterBy = JSON.parse(JSON.stringify(this.initFilter || { pagination: { limit: this.perPage, page: this.value } }));
-    this.paginationData = JSON.parse(JSON.stringify(this.value || { limit: 15, page: 0 }));
+    this.initValue();
   },
   computed: {
     btnCmp() {
@@ -158,6 +158,9 @@ export default {
     }
   },
   methods: {
+    initValue() {
+      this.paginationData = JSON.parse(JSON.stringify(this.value || { limit: 15, page: 0 }));
+    },
     getTo(pageNum) {
       return { query: { ...this.$route.query, pagination_page: pageNum } };
     },
@@ -178,6 +181,14 @@ export default {
       this.paginationData.limit = val || 50;
       this.paginationData.page = 0;
       this.emitFilter();
+    }
+  },
+  watch: {
+    value: {
+      deep: true,
+      handler() {
+        this.initValue();
+      }
     }
   },
   components: { FormInput }

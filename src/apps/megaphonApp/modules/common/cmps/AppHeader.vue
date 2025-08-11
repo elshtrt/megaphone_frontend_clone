@@ -1,5 +1,5 @@
 <template>
-  <header class="app-header flex align-center ignore-theme-style_">
+  <header class="app-header flex align-center ignore-theme-style_" v-if="showHeader">
     <div class="container header-content width-all flex align-center space-between height-all" :class="{[$route.matched.find(c => c.name === 'MainSidebarView') || true ? 'full-screen-container' : 'container'] : true}">
       <router-link v-if="!isUserWatchOnly || !selectedOrgId || isSingleOrgMode" :to="{name: 'ReleasePage', params: {organizationId: orgId || organization?._id} }" class="height-all">
         <div class="logo-title height-all flex align-center justify-center_" :class="{'centered-logo': (orgId != '-1') && (orgLogo || true) && isScreenWide }">
@@ -11,7 +11,7 @@
       <template v-if="headerMode === 'default'">
         <NavOrBurger class="release-actions align-center_ space-between flex gap10 height-all" side="left" v-if="showNavContent" :class="{'flex-1': isScreenWide}">
           <LoggedUserPreview v-if="isUserWatchOnly" class="to-the-right nav-item small-screen-item"/>
-          <div class="links create-links nav-items flex align-center gap15 height-all" v-if="isOrgProducer">
+          <div class="links create-links nav-items flex align-center gap20 height-all" v-if="isOrgProducer">
             <router-link class="nav-item create-nav gap15" :to="{ name: 'ReleaseEdit', params: {organizationId: orgId}, query: {releaseType: type.id} }" v-for="type in organization.releaseTypes" :key="type.id">
               <button class="btn__ big primary">
                 <span class="hover-pop">{{$t('create')}} {{type.name}}</span>
@@ -20,13 +20,17 @@
           </div>
 
           <div class="nav-items flex align-center gap30 wrap height-all flex-1 justify-end">
-            <form class="flex-1 flex justify-end" @submit.prevent="evManager.emit('searchReleases', searchTerm)" v-if="isScreenWide && ($route.name === 'ReleasePage')">
+            <form style="position: relative;" class="flex-1 flex justify-end align-center gap5" @submit.prevent="evManager.emit('searchReleases', searchTerm)" v-if="isScreenWide && ($route.name === 'ReleasePage')">
               <FormInput class="search" placeholder="search" iconPos="left" v-model="searchTerm" @change_="val => evManager.emit('search', val)">
                 <button>
                   <div v-html="searchImg" class="filter-icon-img svg-parrent"></div>
                   <!-- <img class="filter-icon-img" :src="require('@/apps/clientApps/agam/assets/images/search.svg')"/> -->
                 </button>
               </FormInput>
+              <button class="x-btn" style="position: absolute; top: 50%; left: 1.8em; transform: translateY(-50%);">
+                <span @click="searchTerm = '', evManager.emit('searchReleases', searchTerm)" style="width: 1.4em; aspect-ratio: 1 / 1; display: inline-block; height: 1.4em;">✖</span>
+                <!-- <img class="filter-icon-img" :src="require('@/apps/clientApps/agam/assets/images/search.svg')"/> -->
+              </button>
             </form>
             <div class="filters nav-items flex align-center_ height-all">
               <!-- <button :class="{selected: selecterOrgFilterId === filter.id}" v-for="filter in organization.routes" :key="filter._id" @click="emitFilter(filter)">
@@ -111,6 +115,9 @@ export default {
     }
   },
   computed: {
+    showHeader() {
+      return !this.$route.matched.find(c => c.name === 'AuthApp');
+    },
     isScreenWide() {
       return this.$store.getters.isScreenWide;
     },
@@ -219,6 +226,8 @@ export default {
     // },
     '$route.params.organizationId'(val) {
       if (val) this.selectedOrgId = val;
+      this.searchTerm = '';
+      // evManager.emit('searchReleases', this.searchTerm)
     }
     // organization: {
     //   deep: true,
@@ -233,7 +242,6 @@ export default {
 
 <style lang="scss">
 @import '@/assets/styles/global/index';
-@import '@/assets/styles/themes/index';
 
 .megaphon-app {
   .app-header {
@@ -276,6 +284,7 @@ export default {
       height: 100%;
       width: rem(200px);
       margin-inline-end: rem(15px);
+      padding: em(5px);
       &.centered-logo {
         // background-color: #666666;
         justify-content: center;
@@ -318,15 +327,22 @@ export default {
         >*, .nav-item {
           // height: 100%;
           padding: em(10px);
+          transition: 0.1s;
           &:hover {
             // background-color: rgba(32, 144, 212, 0.04);
-            color: var(--clr-0);
-            background-color: var(--clr-4-l-50) !important;
-          }
-          &.selected {
+            // color: var(--clr-0);
+            // background-color: var(--clr-4-l-50) !important;
             border-top: em(6px) solid var(--clr-4);
             padding-top: em(4px);
-            font-weight: bold
+          }
+        }
+        &:not(:hover) {
+          >*, .nav-item {
+            &.selected {
+              border-top: em(6px) solid var(--clr-4);
+              padding-top: em(4px);
+              font-weight: bold
+            }
           }
         }
       }

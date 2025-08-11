@@ -4,7 +4,7 @@
       <!-- <AppAside/> -->
       <div class="right">
         <AppHeader/>
-        <main class="app-main">
+        <main class="app-main" :style="$route.matched.find(c => c.name === 'AuthApp') ? 'margin-top: 0 !important' : ''">
           <router-view class="main-content"/>
         </main>
       </div>

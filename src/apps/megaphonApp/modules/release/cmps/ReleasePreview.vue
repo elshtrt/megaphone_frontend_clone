@@ -5,7 +5,7 @@
       <p class="release-title">{{release.shortTitle || release.title}}</p>
         <!-- <p class="dist-title align-self-end_" v-if="item.distributedAt">{{$t('releaseLocales.distributedAt')}}: {{pretyDistributionTime}}</p> -->
       <div v-if="!isUserOrgWatchOnly && !reportMode" class="actions-container flex column space-between align-end gap7 height-all">
-        <div class="actions flex column align-end gap5 space-between flex-1">
+        <div class="actions flex column align-end gap5 space-between_ flex-1">
           <button :title="$t('watch')" class="hover-pop flex align-center justify-center" v-if="isProducer" @click.stop="goToLandingPage"><div class="svg-parrent img" v-html="actionSvgs.eye"></div></button>
           <router-link :title="$t('edit')" class="hover-pop flex align-center justify-center" v-if="isProducer" @click.stop="" :to="{ name: 'ReleaseEdit', params: { organizationId: item.organizationId, id: item._id } }" ><div class="svg-parrent img" v-html="actionSvgs.pencil"></div></router-link>
           <!-- <router-link v-if="item.distributedAt" :to="{ name: 'ReleaseReport', params: { organizationId: item.organizationId, id: item._id } }" ><svg-parrent img :src="require('@/apps/megaphonApp/assets/images/PreviewActions/stats.svg')" alt=""></router-link> -->
@@ -201,6 +201,7 @@ export default {
           // width: var(--btn-size) !important;
           aspect-ratio: 1 / 1;
           height: var(--btn-size) !important;
+          max-height: 50px;
           // padding: em(2px);
           @media (max-width: $small-screen-break) {
             // width: em(30px) !important;

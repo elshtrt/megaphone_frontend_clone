@@ -98,7 +98,6 @@ export default {
 
 <style lang="scss">
 @import '@/assets/styles/global/index';
-@import '@/assets/styles/themes/index';
 .streamTv-app {
   .app-header {
     .logged-user-preview {

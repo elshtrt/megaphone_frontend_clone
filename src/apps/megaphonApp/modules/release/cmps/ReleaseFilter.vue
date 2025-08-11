@@ -33,8 +33,8 @@
         <ToggleBtns class="sorters flex gap10" :options="[
           /*{img: require('@/apps/megaphonApp/assets/images/sort.svg'), value: ''},*/
           {html: `<div title='${$t('clear')}' class='svg-parrent sort-svg'>${svgs.icons.sort}</div>`, value: ''},
-          {label: $t('date'), value: 'publishedAt'},
-          {label: $t('A-Z'), value: 'title'},
+          {label: $t('date'), value: '_createdAt' || 'publishedAt'},
+          {label: $t('A-Z'), value: 'releaseData.title'},
         ]" v-model="filterBy.simpleSort" @input="setSortKey" />
         <!-- <div class="flex align-center gap20">
               
@@ -179,24 +179,34 @@ export default {
     onSearch(searchTerm) {
       this.filterBy.filter.search = searchTerm;
       this.emitFilter();
+    },
+    initFilterItem() {
+      this.filterBy = JSON.parse(JSON.stringify(this.initFilter));
     }
   },
   created() {
-    this.filterBy = JSON.parse(JSON.stringify(this.initFilter));
+    this.initFilterItem();
+    this.filterBy.simpleSort = '_createdAt';
     evManager.on('searchReleases', this.onSearch);
     // this.filterBy.filter.params.type = this.filterBy.filter.params.type || '';
   },
   destroyed() {
     evManager.off('searchReleases', this.onSearch);
   },
-  // watch: {
+  watch: {
   //   filterBy: {
   //     deep: true,
   //     handler() {
   //       this.emitFilter();
   //     } 
   //   }
-  // },
+    initFilter: {
+      deep: true,
+      handler() {
+        this.initFilterItem();
+      }
+    }
+  },
   components: { FormInput, ToggleBtns, ToggleModalOnlyForSmallScreen }
 }
 </script>

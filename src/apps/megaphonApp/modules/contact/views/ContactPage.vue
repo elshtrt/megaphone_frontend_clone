@@ -1,5 +1,5 @@
 <template>
-  <section class="contact-page flex column gap10 width-all">
+  <section class="contact-page flex column gap10 width-all_ align-start">
     <h2 class="inner-page-sub-header">{{$t('contactLocales.contacts')}}</h2>
     <ItemSearchList
       class="height-all table-like-list"
@@ -143,6 +143,7 @@ export default {
 @import '@/assets/styles/global/index';
 .megaphon-app {
   .contact-page {
+    max-width: 2000px;
     padding: em(20px) 0;
     height: auto;
     .actions {

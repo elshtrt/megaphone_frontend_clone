@@ -1,5 +1,5 @@
 <template>
-  <div class="contact-app container inner-app">
+  <div class="contact-app container_ inner-app">
     <!-- <nav class="flex align-center gap5">
       <router-link :to="{name: 'ExamplePage'}">{{$t('examples')}}</router-link>
     </nav> -->

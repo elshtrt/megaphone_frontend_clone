@@ -81,7 +81,6 @@ export default {
 
 <style lang="scss">
 @import '@/assets/styles/global/index';
-@import '@/assets/styles/themes/index';
 .defaultApp {
   .app-header {
     font-weight: 600;

@@ -99,7 +99,6 @@ export default {
 
 <style lang="scss">
 @import '@/assets/styles/global/index';
-@import '@/assets/styles/themes/index';
 .agam-app {
   .app-header {
     background-color: $layout-black;

@@ -1,5 +1,5 @@
 <template>
-  <fieldset v-if="accountToEdit" class="account-edit app-form-styling simple-form flex column gap40" :disabled="isDisabled">
+  <fieldset v-if="accountToEdit" class="account-edit width-content app-form-styling simple-form flex column align-start gap40" :disabled="isDisabled">
     <h2 v-if="accountToEdit._id">{{$t('accountLocales.editAccount')}}</h2>
     <h2 v-else>{{$t('accountLocales.createAccount')}}</h2>
     <form v-if="accountToEdit" @submit.prevent="saveAccount" class="flex column gap20">
@@ -7,7 +7,7 @@
       <FormInput :required="true" type="text" labelholder="accountLocales.lastname" v-model="accountToEdit.lastName"/>
       <FormInput :required="true" type="text" labelholder="accountLocales.email" v-model="accountToEdit.email"/>
       <FormInput :required="true" type="phone-number" labelholder="accountLocales.mobile" v-model="accountToEdit.mobileData" @change="val => accountToEdit.mobile = val.formatted"/>
-      <FormInput :required="true" type="text" labelholder="accountLocales.newPassword" v-model="accountToEdit.password" :error="isPassValid ? '' : $t('authLocales.passValidationExplenation')" :tooltipMsg="$t('authLocales.passValidationExplenation')"/>
+      <FormInput :style="{'z-index':1}" :required="true" type="text" labelholder="accountLocales.newPassword" v-model="accountToEdit.password" :error="isPassValid ? '' : $t('authLocales.passValidationExplenation')" :tooltipMsg="$t('authLocales.passValidationExplenation')"/>
       <FormInput :required="true" type="text" labelholder="accountLocales.confirmPassword" v-model="confirmPassword"/>
 
       <!-- <div class="flex column gap5 mailing-section">
@@ -34,12 +34,12 @@
         </div>
       </template>
     </form>
-    <div class="flex align-center space-between gap20">
-      <div class="flex gap20">
-        <button class="btn big primary" @click="saveAccount" :disabled="!isAccountValid">{{$t('save')}}</button>
+    <div class="flex width-all align-center space-between gap30">
+      <div class="flex gap30">
         <button class="btn big" @click="close" v-if="!isNested">{{$t('close')}}</button>
+        <button class="btn big primary" @click="saveAccount" :disabled="!isAccountValid">{{$t('save')}}</button>
       </div>
-      <button class="btn big" @click="deleteAccount" v-if="accountToEdit._id">{{$t('delete')}}</button>
+      <button class="btn big danger clear" @click="deleteAccount" v-if="accountToEdit._id && !isNested">{{$t('delete')}}</button>
     </div>
   </fieldset>
 </template>
@@ -178,6 +178,10 @@ export default {
 @import '@/assets/styles/global/index';
 .megaphon-app {
   .account-edit {
+    .simple-form {
+      width: fit-content;
+    }
+    max-width: 2000px;
     padding: em(20px) 0;
     .form-input-checkbox {
       // flex-direction: row-reverse;

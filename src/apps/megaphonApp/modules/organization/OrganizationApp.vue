@@ -1,5 +1,5 @@
 <template>
-  <div class="organization-app container inner-app">
+  <div class="organization-app container_ inner-app">
     <router-view class="inner-app-content"/>
     <Loader v-if="isLoading && false"/>
   </div>

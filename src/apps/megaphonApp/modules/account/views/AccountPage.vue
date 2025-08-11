@@ -133,6 +133,7 @@ export default {
 @import '@/assets/styles/global/index';
 .megaphon-app {
   .account-page {
+    max-width: 2000px;
     padding: em(20px) 0;
     height: auto;
 

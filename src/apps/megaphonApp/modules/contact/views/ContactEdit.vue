@@ -1,5 +1,5 @@
 <template>
-  <div class="contact-edit app-form-styling flex column align-start gap30" v-if="itemToEdit">
+  <div class="contact-edit app-form-styling flex column width-content align-start gap30" v-if="itemToEdit">
     <h2 v-if="itemToEdit._id">{{$t('contactLocales.editContact')}}</h2>
     <h2 v-else>{{$t('contactLocales.createContact')}}</h2>
     <form v-if="itemToEdit" @submit.prevent="" class="flex column gap20 simple-form">
@@ -20,15 +20,17 @@
       </div>
     </form>
     <div v-if="itemToEdit._id">
-      <button @click="toggleSubscribtionValue" class="btn big primary">
+      <button @click="toggleSubscribtionValue" class="btn big">
         <p v-if="unsubscribed">{{$t('contactLocales.reSubscribe')}}</p>
         <p v-else>{{$t('contactLocales.unsubscribe')}}</p>
       </button>
     </div>
-    <div class="flex align-center gap30">
-      <button class="btn big danger" v-if="itemToEdit._id" @click="deleteItem">{{$t('delete')}}</button>
-      <button class="btn big primary" :disabled="!isItemValid" @click="saveItem">{{$t('save')}}</button>
-      <button class="btn big" @click="close">{{$t('cancel')}}</button>
+    <div class="flex width-all align-center space-between gap30">
+      <div class="align-center flex gap30">
+        <button class="btn big" @click="close">{{$t('cancel')}}</button>
+        <button class="btn big primary" :disabled="!isItemValid" @click="saveItem">{{$t('save')}}</button>
+      </div>
+      <button class="btn big danger clear" v-if="itemToEdit._id" @click="deleteItem">{{$t('delete')}}</button>
     </div>
     <Loader v-if="isLoading" fullScreen/>
   </div>
@@ -111,7 +113,14 @@ export default {
 @import '@/assets/styles/global/index';
 .megaphon-app {
   .contact-edit {
+    max-width: 2000px;
     padding: em(20px) 0;
+    // .input {
+    //   max-width: 500px;
+    // }
+    .simple-form {
+      width: fit-content;
+    }
   //   .input {
   //     flex: 1;
   //   }

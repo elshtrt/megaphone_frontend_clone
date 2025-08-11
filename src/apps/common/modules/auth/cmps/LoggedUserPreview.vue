@@ -4,7 +4,7 @@
       <span class="wellcome-msg">{{$t('hello')}}, {{`${loggedUser.firstName} ${loggedUser.lastName}`}}</span>
       <div class="actions-section" @click="showActionsModal = !showActionsModal" @mouseoverr="showActionsModal = true" @mouseleavee="showActionsModal = false">
         <!-- <img class="avatar" :src="require('@/apps/megaphonApp/assets/images/avatar_black.svg')" alt=""> -->
-        <div class="avatar img" v-html="avatarIco"></div>
+        <div class="avatar img hover-pop" v-html="avatarIco"></div>
         <!-- <img class="avatar" :src="require('@/apps/megaphonApp/assets/images/avatar_black.svg')" alt=""> -->
         <div class="blure" v-if="showActionsModal && !viewAsModal" @click.stop.prevent="showActionsModal = false"></div>
         <component :is="viewAsModal? 'Modal' : 'div'" class="actions-modal" @close="showActionsModal = false" v-if="showActionsModal" :fullScreen="true">
@@ -83,6 +83,7 @@ export default {
 // }
 // .megaphon-app {
   .logged-user-preview {
+    font-weight: 400;
     background-color: var(--clr-4); //black
     color: var(--preview-clr);
     background-color: var(--clr-3); //black
@@ -97,6 +98,10 @@ export default {
       height: em(30px);
       // background-color: var(--clr-0); //black
       border-radius: 50%;
+      &:hover {
+        opacity: 0.5;
+        transition: 0.1s;
+      }
     }
     .actions-section {
       .blure {

@@ -1,5 +1,5 @@
 <template>
-  <div v-if="organizationToEdit" class="organization-edit app-form-styling simple-form flex column gap40 width-all">
+  <div v-if="organizationToEdit" class="organization-edit app-form-styling simple-form width-content flex column align-start gap40 width-all">
     <!-- <h2 v-if="organizationToEdit._id">{{$t('organizationLocales.editOrganization')}}</h2> -->
     <h2 v-if="organizationToEdit._id">{{$t(organizationToEdit.type === 'musicArtist' ? 'musicArtistLocales.artistSettings' : 'organizationLocales.organizationSettings')}}</h2>
     <h2 v-else>{{$t(organizationToEdit.type === 'musicArtist' ? 'musicArtistLocales.createArtist' : 'organizationLocales.createOrganization')}}</h2>
@@ -313,10 +313,13 @@
         </div>
       </div>
     </form>
-    <div class="flex gap10 form-footer">
-      <button class="btn big primary" @click="saveAndClose" :disabled="!isOrganizationValid">{{$t('saveAndClose')}}</button>
-      <button class="btn big primary" @click="saveOrganization" :disabled="!isOrganizationValid">{{$t('save')}}</button>
-      <button class="btn big" @click="close">{{$t('cancel')}}</button>
+    <div class="flex width-all gap10 form-footer space-between align-center">
+      <div class="flex gap30 align-center">
+        <button class="btn big" @click="close">{{$t('cancel')}}</button>
+        <button class="btn big primary" @click="saveAndClose" :disabled="!isOrganizationValid">{{$t('saveAndClose')}}</button>
+        <button class="btn big primary" @click="saveOrganization" :disabled="!isOrganizationValid">{{$t('save')}}</button>
+      </div>
+      <button class="btn big danger clear" @click="deleteOrg" v-if="organizationToEdit._id && loggedUser?.roles.includes('admin')">{{$t('delete')}}</button>
     </div>
     <Loader v-if="isLoading" fullScreen/>
   </div>
@@ -520,6 +523,11 @@ export default {
       }
       this.organizationToEdit.defaultTemplates = {};
       this.setupDefaultTemplateMap();
+    },
+
+    async deleteOrg() {
+      await this.$store.dispatch({ type: 'organization/removeItem', id: this.organizationToEdit._id });
+      this.close();
     }
   },
   created() {

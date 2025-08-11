@@ -28,7 +28,7 @@
         </router-link>
       </div>
     </div>
-    <PaginationBtns v-if="(filterBy && (totalItems > items.length) || true)" :total="totalItems" @filtered="setFilter" v-model="filterBy.pagination" :showAllPages="showAllPages" :btnsAsLinks="btnsAsLinks"/>
+    <PaginationBtns v-if="(filterBy && (totalItems > items.length) || true)" :total="totalItems" @filtered="val => setFilter({...filterBy, pagination: val})" v-model="filterBy.pagination" :showAllPages="showAllPages" :btnsAsLinks="btnsAsLinks"/>
     <!-- <div v-else-if="!isLoading" class="flex column space-between align-center no-results-preview"> -->
     
     <Loader v-if="showLoader && isLoading"/>

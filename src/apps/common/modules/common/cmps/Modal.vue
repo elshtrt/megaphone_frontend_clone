@@ -46,7 +46,8 @@ export default {
     inset-inline-start: 0;
     width: 100%;
     height: 100%;
-    background-color: $blure-clr;
+    // background-color: $blure-clr;
+    background-color: rgba(0, 0, 0, 0.3);
   }
   .modal {
     position: absolute;

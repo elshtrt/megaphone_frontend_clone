@@ -4,7 +4,7 @@
       <!-- <AppAside/> -->
       <div class="right height-all flex column">
         <AppHeader/>
-        <main class="app-main height-all flex-1 flex column">
+        <main class="app-main height-all flex-1 flex column" :style="$route.matched.find(c => c.name === 'AuthApp') ? 'margin-top: 0 !important' : ''">
           <router-view class="main-content width-all flex-1 align-start"/>
         </main>
       </div>

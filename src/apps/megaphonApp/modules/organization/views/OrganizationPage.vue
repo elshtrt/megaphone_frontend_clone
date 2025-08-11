@@ -72,6 +72,7 @@ export default {
 @import '@/assets/styles/global/index';
 .megaphon-app {
   .organization-page {
+    max-width: 2000px;
     padding: em(20px) 0;
     height: auto;
 

@@ -23,7 +23,7 @@
                   </div>
                 </DropDiv>
               </router-link> -->
-              <CostumeNavBar :baseRoute="{ name: 'ReleasePage', params: { organizationId: org._id } }" :routeRoles="['producer', 'admin']" :beforeSvg="svgs.tv"/>
+              <CostumeNavBar style="border-bottom:0 !important" :baseRoute="{ name: 'ReleasePage', params: { organizationId: org._id } }" :routeRoles="['producer', 'admin']" :beforeSvg="svgs.tv"/>
               <!-- <router-link v-if="isRoleInOrg('producer')" class="nav-list-item inner-list-item" :to="{ name: 'ContactPage', params: { organizationId: org._id } }"><span class="hover-pop flex align-center gap10"><div v-html="svgs.envelope" class="svg-parrent"></div>{{$t('accountLocales.mediaAccounts')}}</span></router-link>
               <router-link v-if="isRoleInOrg('producer')" class="nav-list-item inner-list-item" :to="{ name: 'AccountPage', params: { organizationId: org._id } }"><span class="hover-pop flex align-center gap10"><div v-html="svgs.contacts" class="svg-parrent"></div>{{$t('accountLocales.accounts')}}</span></router-link> -->
               <router-link v-if="isRoleInOrg('producer')" class="nav-list-item inner-list-item" :to="{ name: 'ContactPage', params: { organizationId: org._id } }"><span class="hover-pop flex align-center gap10"><div v-html="svgs.contacts" class="svg-parrent"></div>{{$t('contactLocales.contacts')}}</span></router-link>
@@ -218,6 +218,7 @@ export default {
 // }
 .megaphon-app {
   .sidebar-container {
+    font-weight: 200;
     position: relative;
     z-index: 5;
     font-size: rem(16px);
@@ -291,9 +292,9 @@ export default {
         .toggle-arrow {
           transition: 0.3s;
           width: 0.7em;
-          transform: rotate(0deg);
+          transform: rotate(90deg); 
           &.toggled {
-            transform: rotate(90deg); 
+            transform: rotate(0deg);
           }
         }
         &.selected {
@@ -315,24 +316,31 @@ export default {
         // }
         
         &:not(.selected):not(.system-nav) {
-          background-color: rgba(0, 0, 0, 0.075);
+          // background-color: rgba(0, 0, 0, 0.075);
+          // background-color: var(--clr-1-d-20);
+          // background-color: var(--clr-3);
         }
       }
 
-      .organization-preview_ {
-        &:only-child {
-          .inner-list-item {
-            padding-inline-start: 0;
-          }
-          .item-header {
-            display: none;
-          }
+      .organization-preview {
+        &:not(:last-child).selected {
+          border-bottom: em(3px) solid var(--clr-3-d-20);
         }
+        // &:only-child {
+        //   .inner-list-item {
+        //     padding-inline-start: 0;
+        //   }
+        //   .item-header {
+        //     display: none;
+        //   }
+        // }
       }
   
       .nav-list-item, .nav-item {
         height: em(40px);
-        border-bottom: em(1px) solid lighten(#2090D4, 40);
+        // border-bottom: em(1px) solid lighten(#2090D4, 40);
+        // border-bottom: em(1px) solid var(--clr-4-l-40);
+        border-bottom: em(1px) solid var(--clr-3-d-10);
         display: flex;
         align-items: center;
         cursor: pointer;

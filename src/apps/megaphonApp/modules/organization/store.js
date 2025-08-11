@@ -47,7 +47,7 @@ export const organizationStore = basicStoreService.createSimpleCrudStore(
         return dispatch({
           type: '_Ajax',
           do: async () => organizationService.inviteAccount(organizationId, accountId, status),
-          onSuccess: () => alertService.toast({type: 'safe', msg: `${$t(successMsg || 'organization.alerts.invetationSentSuccess')}!`})
+          onSuccess: () => alertService.toast({type: 'safe', msg: `${$t(successMsg || 'organizationLocales.alerts.invetationSentSuccess')}!`})
         });
       },
       async updateAccountStatus({ commit, dispatch, getters }, { organizationId, accountId, newStatus }) {
