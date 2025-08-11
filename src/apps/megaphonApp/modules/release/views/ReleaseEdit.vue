@@ -26,16 +26,16 @@
     </main>
     <footer class="footer width-all">
       <div class="flex gap40 align-center space-between container height-all">
-        <div>
+        <div class="wide-screen-item">
           <button class="underline btn__ big" v-if="itemToEdit._id" @click="deleteItem">{{$t('delete')}}</button>
         </div>
-        <div class="flex align-center gap30 height-all">
+        <div class="flex align-center gap30 height-all wrap">
           <button class="btn big" @click="close">{{$t('close')}}</button>
           <button class="btn big" v-if="showDesign" @click="showDesign = false">{{$t('releaseLocales.editRelease')}}</button>
           <button class="btn big ignor-flex flex align-center gap15" v-if="!showDesign" :disabled="!itemToEdit._id" @click="showDesign = true" ><div v-html="svgs.PreviewActions.eye" class="svg-parrent"></div><span>{{$t('releaseLocales.designAndPreview')}}</span></button>
           <button class="btn big ignor-flex flex align-center gap15" :disabled="!isItemValid" @click="saveItem"><div v-html="svgs.save" class="svg-parrent"></div><span>{{$t('save')}}</span></button>
           <button class="btn big primary ignor-flex flex align-center gap15" :disabled="!isItemValid" @click="confirmAndDistribute"><div v-html="svgs.PreviewActions.distribute" class="svg-parrent"></div><span>{{$t('distributeLocales.distribute')}}</span></button>
-          
+          <button class="underline btn__ big small-screen-item" v-if="itemToEdit._id" @click="deleteItem">{{$t('delete')}}</button>
           <!-- <template v-if="isScreenWide">
           </template>
           <button v-else class="btn big primary" :disabled="!isItemValid" @click="saveItemAndClose">
@@ -280,7 +280,7 @@ export default {
       width: 100%;
       bottom: 0;
       inset-inline-end: 0;
-      height: em(50px);
+      min-height: em(50px);
       background-color: #E0E0E0;
       padding: em(10px);
 

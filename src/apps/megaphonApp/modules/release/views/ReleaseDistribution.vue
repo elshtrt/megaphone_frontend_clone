@@ -110,8 +110,9 @@
       </div>
       <footer class="width-all flex align-center">
         <div class="flex align-center gap30">
-          <router-link :to="{ name: 'ReleaseEdit', params: {organizationId, id: $route.params.id} }"><button class="">{{$t('back')}}</button></router-link>
-          <div class="flex align-center justify-end gap10 full-screen-container height-all">
+          <router-link class="wide-screen-item" :to="{ name: 'ReleaseEdit', params: {organizationId, id: $route.params.id} }"><button class="">{{$t('back')}}</button></router-link>
+          <div class="flex align-center justify-end gap10 full-screen-container height-all wrap">
+            <router-link class="small-screen-item" :to="{ name: 'ReleaseEdit', params: {organizationId, id: $route.params.id} }"><button class="">{{$t('back')}}</button></router-link>
             <router-link v-if="isRoleInOrg('admin')" :to="{ name: 'ReleaseReport', params: {organizationId, id: $route.params.id} }"><button class="btn big">{{$t('distributeLocales.report')}}</button></router-link>
             <button class="btn big ignor-flex flex align-center gap15" @click="showDesign = true" ><div v-html="svgs.PreviewActions.eye" class="svg-parrent"></div><span>{{$t('releaseLocales.designAndPreview')}}</span></button>
             <button @click="sendTestEmail" class="btn big">{{$t('distributeLocales.sendTestMail')}}</button>
@@ -666,7 +667,7 @@ export default {
       width: 100%;
       bottom: 0;
       inset-inline-end: 0;
-      height: em(70px);
+      min-height: em(70px);
       background-color: var(--headingBg);
       
 
