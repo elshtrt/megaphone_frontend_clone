@@ -29,5 +29,6 @@ const heF = {
 export const commonLocales = {
   en,
   he,
-  heF
+  heF,
+  fr: {}
 }

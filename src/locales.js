@@ -15,4 +15,5 @@ export default {
     ...commonLocals.heF,
     // ...selectedAppData.locales.heF,
   },
+  fr: {},
 }

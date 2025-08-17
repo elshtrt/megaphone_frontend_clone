@@ -42,4 +42,5 @@ export default {
     ...organizationLocales.heF,
     ...statsLocales.heF,
   },
+  fr: {}
 }
