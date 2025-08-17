@@ -25,7 +25,7 @@ export default {
   name: 'SettingsPage',
   data() {
     return {
-      langs: [{value: 'en', label: 'English'}, {value: 'he', label: 'עברית'}],
+      langs: [{value: 'en', label: 'English'}, {value: 'he', label: 'עברית'}, {value: 'fr', label: 'Français'}],
       defaultThemes: ['light', 'dark'],
       remOpts: [{label: 'Small', value: 12}, {label: 'Medium', value: 15}, {label: 'Big', value: 17}, {label: 'Bigger', value: 20}].map(c => ({...c, label: `settingsLocales.textSize${c.label}`})),
       settings: null,

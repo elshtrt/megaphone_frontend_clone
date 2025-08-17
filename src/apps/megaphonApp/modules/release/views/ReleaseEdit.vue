@@ -10,7 +10,7 @@
       <template v-if="!showDesign">
         <h2>{{$t(itemToEdit._id? 'releaseLocales.editRelease' : 'releaseLocales.createRelease')}} > {{selectedReleaseTypeItem?.name || ''}}</h2>
         <form v-if="itemToEdit" @submit.prevent="" class="flex column gap20">
-          <FormInput class="static-input gap30 align-start locale-select" type="select" labelholder="locale" :itemsMap="{'English': 'en', 'עברית': 'he'}" v-model="itemToEdit.design.locale"/>
+          <FormInput class="static-input gap30 align-start locale-select" type="select" labelholder="locale" :itemsMap="{'English': 'en', 'עברית': 'he', 'Français': 'fr'}" v-model="itemToEdit.design.locale"/>
           <FormInput class="static-input gap30 align-start expiration-date" type="date" labelholder="releaseLocales.expirationDate" v-model="itemToEdit.expirationDate" format_="timeMS"/>
           <DynamicInput v-for="(dataField, idx) in dataFields" :key="idx" :dataField="dataField" :basePath="dataField.fieldName" :value="getVal(dataField.fieldName)" @input="(val, setPath, isForceUpdate) => setVal(val, setPath, isForceUpdate)" :release="itemToEdit" :parentItem="itemToEdit.releaseData" :organization="org"/>
         </form>
