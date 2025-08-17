@@ -122,6 +122,10 @@ export default {
       this.dataFields = [];
       this.itemToEdit = null;
       this.itemToEdit = await this.$store.dispatch({ type: 'release/loadItem', id: this.$route.params.id, organizationId: this.orgId });
+      if (!this.itemToEdit._id) {
+        const loc = this.$store.getters['settings/uiConfig']?.locale || this.$store.getters.envManagement?.defaultLocale;
+        if (loc) this.itemToEdit.design.locale = loc;
+      }
       await this.loadReleaseDataFields();
       if (!this.itemToEdit.organizationId) this.itemToEdit.organizationId = this.orgId;
       if (!this.itemToEdit.releaseType) this.itemToEdit.releaseType = this.releaseType;
