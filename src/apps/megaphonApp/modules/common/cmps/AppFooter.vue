@@ -1,13 +1,13 @@
 <template>
   <footer class="app-footer flex">
-    <div class="full-screen-container flex align-center space-between height-all width-all">
+    <div class="full-screen-container flex align-start space-between height-all width-all wrap gap50">
       <AppCreditsSection/>
-      <div class="flex align-start">
-        <div class="flex align-center gap20" v-if="org?.mediaLinks?.length">
+      <div class="flex align-start gap50 wrap contact-section">
+        <div class="inner-item flex column gap20" v-if="org?.mediaLinks?.length">
           <span>{{$t('contact')}} {{org.name}}</span>
           <OrgMediaLinks :organization="org" :color="selectedTheme?.colors?.[2]" :imgs="mediaSvgs"/>
         </div>
-        <div class="respect-lines">
+        <div class="inner-item respect-lines">
           {{org?.designPreferences?.contactMsg || ''}}
         </div>
       </div>
@@ -50,6 +50,15 @@ export default {
           height: em(25px);
           width: unset;
         }
+    }
+    @media (max-width: $small-screen-break) {
+      .full-screen-container, .contact-section {
+        flex-direction: column;
+        align-items: center;
+        // >*, .inner-item {
+        //   width: 100%;
+        // }
+      }
     }
   }
 }
