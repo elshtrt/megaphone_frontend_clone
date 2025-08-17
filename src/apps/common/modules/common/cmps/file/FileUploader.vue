@@ -121,7 +121,7 @@ export default {
     background-color: rgb(223, 223, 223);
   }
   button {
-    width: em(110px);
+    min-width: em(110px);
   }
   .p-like {
     // width: em(200px);
