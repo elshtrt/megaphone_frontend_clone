@@ -7,7 +7,7 @@
           <span>{{$t('contact')}} {{org.name}}</span>
           <OrgMediaLinks :organization="org" :color="selectedTheme?.colors?.[2]" :imgs="mediaSvgs"/>
         </div>
-        <div>
+        <div class="respect-lines">
           {{org?.designPreferences?.contactMsg || ''}}
         </div>
       </div>
