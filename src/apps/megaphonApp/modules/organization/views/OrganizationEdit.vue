@@ -32,6 +32,11 @@
         </ul>
         <button @click="AddMediaLinkItem" class="btn big">{{$t('add')}}</button>
       </div>
+          
+      <div class="flex column gap20 align-start">
+        <p>{{$t('organizationLocales.contactMsg')}}</p>
+        <FormInput type="textarea" class="contact-msg-input align-start" placeholder="organizationLocales.contactMsg" v-model="organizationToEdit.designPreferences.contactMsg"/>
+      </div>
 
       <div class="flex column gap20 align-start" v-if="loggedUser?.roles.includes('admin')">
         <p>{{$t('organizationLocales.design')}}</p>
@@ -185,11 +190,6 @@
               <button class="btn width-content" @click="addTheme(organizationToEdit.designPreferences[designAppKey])">Add theme</button>
             </div>
 
-            <!-- LOGIN PAGE PREFERENCES WAS HERE -->
-            <div class="flex column gap20 align-start">
-              <p>{{$t('organizationLocales.contactMsg')}}</p>
-              <FormInput type="text" labelholder="organizationLocales.contactMsg" v-model="organizationToEdit.designPreferences.contactMsg"/>
-            </div>
           </div>
 
           <div class="route-filters-section flex column gap20 align-start">
@@ -567,6 +567,12 @@ export default {
         width: 100%;
         padding-bottom: em(10px);
         border-bottom: em(1px) solid var(--clr-0);
+      }
+    }
+    .contact-msg-input {
+      .input {
+        height:400px;
+        width:400px;
       }
     }
     .table-like {

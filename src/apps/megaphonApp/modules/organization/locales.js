@@ -54,6 +54,7 @@ const en = {
     "design-landingPage": "Landing page design",
     "design-email": "Newsletter design",
     "allowDesignSelection": "Allow design selection",
+    "contactMsg": "Contact details",
   },
   "musicArtistLocales": {
     "artistSettings": "Artist settings",
@@ -119,6 +120,7 @@ const he = {
     "design-landingPage": "עיצוב דף נחיתה",
     "design-email": "עיצוב מייל הפצה",
     "allowDesignSelection": "אפשר לבחור עיצוב",
+    "contactMsg": "פרטים ליצירת קשר",
   },
   "musicArtistLocales": {
     "artistSettings": "הגדרות אמן",
