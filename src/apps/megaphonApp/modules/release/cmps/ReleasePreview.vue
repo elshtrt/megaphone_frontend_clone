@@ -74,7 +74,11 @@ export default {
       return this.$store.getters['organization/selectedItem'];
     },
     imgSrc() {
-      return fixFileSrcToThumbnail(this.release.mainImage, this.item) ? fixFileSrcToThumbnail(this.release.mainImage, this.item) : require('@/apps/megaphonApp/assets/images/image_placeholder.png');
+      const dpr = Math.ceil(window.devicePixelRatio || 1)
+      const opts = { w: 600, h: 400, fit: 'cover', q: 80, dpr }
+      return fixFileSrcToThumbnail(this.release.mainImage, this.item, opts)
+        ? fixFileSrcToThumbnail(this.release.mainImage, this.item, opts)
+        : require('@/apps/megaphonApp/assets/images/image_placeholder.png');
     },
 
     pretyDistributionTime() {
