@@ -12,7 +12,7 @@ const en = {
     "distributionBcc": "Distribution Bcc",
     "domain": "Sub Domain",
     "clientApp": "Client app",
-    "designPreferences": "Landing page preferences",
+    "designPreferences": "Design preferences",
     "loginPagePreferences": "Login page preferences",
     "loginPageBgImage": "login page background image",
     "loginBgImg": "Login page bg img",
@@ -22,6 +22,8 @@ const en = {
     "headerColor": "Header text color",
     "headerBg": "Header background color",
     "headersColor": "Headings text color",
+    "linkColor": "Links color",
+    "btnColor": "Buttons color",
     "headersBgColor": "Headings bg color",
     "domainTakenError": "Domain is alredy taken by another organization!",
     "inviteMembers": "Invite members",
@@ -55,6 +57,12 @@ const en = {
     "design-email": "Newsletter design",
     "allowDesignSelection": "Allow design selection",
     "contactMsg": "Contact details",
+
+    "designPreferencesTypes": {
+      "producerApp": "Producer app",
+      "clientApp": "client app",
+      "newsletter": "Newsletter"
+    }
   },
   "musicArtistLocales": {
     "artistSettings": "Artist settings",
@@ -78,7 +86,7 @@ const he = {
     "distributionBcc": "הפצה bcc",
     "domain": "תת דומיין",
     "clientApp": "אפליקציית לקוח",
-    "designPreferences": "העדפות דף נחיתה",
+    "designPreferences": "העדפות עיצוב",
     "loginPagePreferences": "העדפות דף התחברות",
     "loginPageBgImage": "תמונת רקע",
     "loginBgImg": "צבע רקע",
@@ -88,6 +96,8 @@ const he = {
     "headerColor": "צבע טקסט הדר",
     "headerBg": "צבע רקע הדר",
     "headersColor": "צבע כותרים",
+    "linkColor": "צבע קישורים",
+    "btnColor": "צבע כפתורים",
     "headersBgColor": "צבע רקע כותרים",
     "domainTakenError": "הדומיין הזה כבר בשימוש באירגון אחר!",
     "inviteMembers": "הזמן משתמשים",
@@ -121,6 +131,12 @@ const he = {
     "design-email": "עיצוב מייל הפצה",
     "allowDesignSelection": "אפשר לבחור עיצוב",
     "contactMsg": "פרטים ליצירת קשר",
+
+    "designPreferencesTypes": {
+      "producerApp": "אתר הפצה",
+      "clientApp": "דף נחיתה",
+      "newsletter": "ניוזלטר"
+    }
   },
   "musicArtistLocales": {
     "artistSettings": "הגדרות אמן",

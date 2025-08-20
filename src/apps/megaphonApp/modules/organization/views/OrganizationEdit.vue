@@ -38,7 +38,7 @@
         <FormInput type="textarea" class="contact-msg-input align-start" placeholder="organizationLocales.contactMsg" v-model="organizationToEdit.designPreferences.contactMsg"/>
       </div>
 
-      <div class="flex column gap20 align-start" v-if="loggedUser?.roles.includes('admin')">
+      <div class="flex column gap20 align-start" v-if="isLoggedUserAdmin">
         <p>{{$t('organizationLocales.design')}}</p>
         <div class="flex column space-between_ gap100_ gap20">
           <FormInput v-model="organizationToEdit.allowDesignSelection" type="checkbox" labelholder="organizationLocales.allowDesignSelection" class="width-content_"/>
@@ -88,7 +88,7 @@
           <FormInput type="checkbox" labelholder="organizationLocales.useVideoWaterMark" v-model="organizationToEdit.useVideoWaterMark"/>
         </div>
         
-        <div class="flex column gap20 align-start" v-if="organizationToEdit.requireAuth">
+        <div class="flex column gap20 align-start" v-if="organizationToEdit.requireAuth || true">
           <p>{{$t('organizationLocales.loginPagePreferences')}}</p>
           <!-- <FileUploader :uploadFolderName="organizationToEdit._id" :viewAsImg="true" :value="{src: organizationToEdit.designPreferences.loginPage[0].bgImg}" @input="val => imgUploaded(val.src, 'designPreferences.loginPage.0.bgImg')"/> -->
           <div class="flex column gap20">
@@ -99,7 +99,7 @@
           <FormInput type="textarea" labelholder="organizationLocales.loginPageMsg" v-model="organizationToEdit.designPreferences.loginPage[0].msg"/>
         </div>
 
-        <template v-if="loggedUser?.roles.includes('admin')">
+        <template v-if="isLoggedUserAdmin">
           <div class="flex column gap20">
             <div class="input-container">
               <p>{{$t('organizationLocales.defaultGalleryCredit')}}</p>
@@ -131,12 +131,46 @@
             <button @click="addLogoItem" class="btn big">{{$t('add')}}</button>
           </div>
         </template>
+
+        <div class="flex column gap40 align-start" v-if="isLoggedUserAdmin">
+            <p>{{$t('organizationLocales.designPreferences')}}</p>
+
+            <div class="flex column gap20" v-for="designAppKey in ['producerApp', 'clientApp', 'newsletter']" :key="designAppKey">
+              <p>{{$t('organizationLocales.designPreferencesTypes.' + designAppKey)}}</p>
+              <div v-for="theme in organizationToEdit.designPreferences[designAppKey]" :key="theme.id" class="flex column gap10">
+                <FormInput type="text" labelholder="name" v-model="theme.name" :disabled="!isLoggedUserDeveloper"/>
+                <FormInput type="select" class="gap10" labelholder="inheritTheme" :value="null" :items="allDefaultThemes" @change="val => inheritTheme(theme, val)" v-if="isLoggedUserDeveloper"/>
+                <div class="input-container flex gap20">
+                  <FormInput type="color" labelholder="organizationLocales.bodyColor" v-model="theme.colors[0]"/>
+                  <FormInput type="color" labelholder="organizationLocales.bodyBg" v-model="theme.colors[1]"/>
+                  <FormInput type="color" labelholder="organizationLocales.headerColor" v-model="theme.colors[2]"/>
+                  <FormInput type="color" labelholder="organizationLocales.headerBg" v-model="theme.colors[3]"/>
+                  <FormInput type="color" labelholder="organizationLocales.headersColor" v-model="theme.colors[4]"/>
+                  <!-- <FormInput type="color" labelholder="organizationLocales.headersBgColor" v-model="theme.colors[5]"/> -->
+                  <FormInput type="color" labelholder="organizationLocales.linkColor" v-model="theme.colors[5]"/>
+                  <FormInput type="color" labelholder="organizationLocales.btnColor" v-model="theme.colors[6]"/>
+                </div>
+                <ToggleModal :fullScreen="true" class="code-edit-modal" v-if="isLoggedUserDeveloper">
+                  <template #toggler>
+                    <div class="btn">
+                      {{$t('css')}}
+                    </div>
+                  </template>
+                  <template #content>
+                    <FormInput type="textarea" class="ltr" placeholder="editCssCode" v-model="theme.css"/>
+                  </template>
+                </ToggleModal>
+              </div>
+              <button class="btn width-content" @click="addTheme(organizationToEdit.designPreferences[designAppKey])" v-if="isLoggedUserDeveloper">Add theme</button>
+            </div>
+
+          </div>
       </template>
       
 
 
 
-      <div class="flex column gap50" v-if="loggedUser?.roles.includes('developer')">
+      <div class="flex column gap50" v-if="isLoggedUserDeveloper">
         <button class="btn big secondary_ align-self-start"><span @click="showDeveloperZone = !showDeveloperZone">DEVELOPER ZONE</span></button>
         <div class="developer-zone flex column gap50" v-if="showDeveloperZone">
           <FormInput type="text" labelholder="inheritFilePath" v-model="organizationToEdit.inheritFilePath"/>
@@ -158,39 +192,7 @@
           <FormInput type="textarea" labelholder="organizationLocales.searchKeys" v-model="organizationToEdit.searchKeys"/>
 
           
-          <div class="flex column gap40 align-start">
-            <p>{{$t('organizationLocales.designPreferences')}}</p>
-
-            <div class="flex column gap20" v-for="designAppKey in ['producerApp', 'clientApp', 'newsletter']" :key="designAppKey">
-              <p>{{designAppKey}}</p>
-              <div v-for="theme in organizationToEdit.designPreferences[designAppKey]" :key="theme.id" class="flex column gap10">
-                <FormInput type="text" labelholder="name" v-model="theme.name"/>
-                <FormInput type="select" class="gap10" labelholder="inheritTheme" :value="null" :items="allDefaultThemes" @change="val => inheritTheme(theme, val)"/>
-                <div class="input-container flex gap20">
-                  <FormInput type="color" labelholder="organizationLocales.bodyColor" v-model="theme.colors[0]"/>
-                  <FormInput type="color" labelholder="organizationLocales.bodyBg" v-model="theme.colors[1]"/>
-                  <FormInput type="color" labelholder="organizationLocales.headerColor" v-model="theme.colors[2]"/>
-                  <FormInput type="color" labelholder="organizationLocales.headerBg" v-model="theme.colors[3]"/>
-                  <FormInput type="color" labelholder="organizationLocales.headersColor" v-model="theme.colors[4]"/>
-                  <!-- <FormInput type="color" labelholder="organizationLocales.headersBgColor" v-model="theme.colors[5]"/> -->
-                  <FormInput type="color" labelholder="organizationLocales.linkColor" v-model="theme.colors[5]"/>
-                  <FormInput type="color" labelholder="organizationLocales.btnColor" v-model="theme.colors[6]"/>
-                </div>
-                <ToggleModal :fullScreen="true" class="code-edit-modal">
-                  <template #toggler>
-                    <div class="btn">
-                      {{$t('css')}}
-                    </div>
-                  </template>
-                  <template #content>
-                    <FormInput type="textarea" class="ltr" placeholder="editCssCode" v-model="theme.css"/>
-                  </template>
-                </ToggleModal>
-              </div>
-              <button class="btn width-content" @click="addTheme(organizationToEdit.designPreferences[designAppKey])">Add theme</button>
-            </div>
-
-          </div>
+          
 
           <div class="route-filters-section flex column gap20 align-start">
             <p>{{$t('organizationLocales.routes')}}</p>
@@ -319,7 +321,7 @@
         <button class="btn big primary" @click="saveAndClose" :disabled="!isOrganizationValid">{{$t('saveAndClose')}}</button>
         <button class="btn big primary" @click="saveOrganization" :disabled="!isOrganizationValid">{{$t('save')}}</button>
       </div>
-      <button class="btn big danger clear" @click="deleteOrg" v-if="organizationToEdit._id && loggedUser?.roles.includes('admin')">{{$t('delete')}}</button>
+      <button class="btn big danger clear" @click="deleteOrg" v-if="organizationToEdit._id && isLoggedUserAdmin">{{$t('delete')}}</button>
     </div>
     <Loader v-if="isLoading" fullScreen/>
   </div>
@@ -357,6 +359,12 @@ export default {
     }
   },
   computed: {
+    isLoggedUserAdmin() {
+      return this.loggedUser?.roles.includes('admin');
+    },
+    isLoggedUserDeveloper() {
+      return this.loggedUser?.roles.includes('developer');
+    },
     userRolesToSelect: () => [...Object.values(consts.organizationRoles)].slice(1),
     isOrganizationValid() {
       const item = this.organizationToEdit;
