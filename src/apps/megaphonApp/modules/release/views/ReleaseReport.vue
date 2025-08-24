@@ -62,9 +62,10 @@
                 </template>
               </p>
               <p class="flex-1 wide-screen-item">{{vOrX(contact.activity?.unsubscribedAt)}}</p>
-              <router-link :to="{ name: 'ContactReportPage', params: {id: contact._id || 'unknown'}, query: {email: contact.email} }">
+              <router-link v-if="!contact.notActualContact" :to="{ name: 'ContactReportPage', params: {id: contact._id || 'unknown'}, query: {email: contact.email} }" :disabled="contact.notActualContact">
                 <div class="img svg-parrent hover-pop" v-html="statsImg"></div>
               </router-link>
+              <p v-else>-</p>
             </div>
           </div>
           <PaginationBtns :perPage="15" :total="contactsToShow.length" @filtered="val => contactFilter = JSON.parse(JSON.stringify(val))" v-model="contactFilter.pagination" />

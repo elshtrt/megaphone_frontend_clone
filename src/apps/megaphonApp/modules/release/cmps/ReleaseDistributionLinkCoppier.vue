@@ -4,7 +4,8 @@
       <template #toggler>
         <button class="btn">
           {{$t('distributeLocales.copyReleaseDistributionUrl')}}
-          <img class="ico-img" :src="require('@/assets/images/icons/url.png')" alt="">
+          <!-- <img class="ico-img" :src="require('@/assets/images/icons/url.png')" alt=""> -->
+           <div class="img svg-parrent" v-html="copySvg"></div>
         </button>
       </template>
       <template #content>
@@ -22,7 +23,8 @@
           </button>
           <button class="btn" @click="copyUrlToClipboard">
             {{$t('copy')}}
-            <img class="ico-img" :src="require('@/assets/images/icons/url.png')" alt="">
+            <!-- <img class="ico-img" :src="require('@/assets/images/icons/url.png')" alt=""> -->
+           <div class="img svg-parrent" v-html="copySvg"></div>
           </button>
         </div>
       </template>
@@ -38,6 +40,7 @@ import { Utils } from '../../../../common/modules/common/services/util.service';
 import { alertService } from '@/apps/common/modules/common/services/alert.service';
 
 import config from '@/config';
+import  { getSvgs } from '@/apps/megaphonApp/assets/images/svgs.js';
 
 export default {
   components: { ToggleModal, FormInput },
@@ -68,6 +71,9 @@ export default {
       const _token = this.tokenType === 'unique'? this.randomToken : this.tokenType === 'none'? '' : this.token;
       return templateUtils.getReleaseLandingPageUrl(this.release, this.organization, 'landingPage', config, window.location.pathname) + 
           `?releaseId=${this.release?._id}&origin=${this.origin}&token=${_token}`;
+    },
+    copySvg() {
+      return getSvgs().icons.copyUrl;
     }
   },
   methods: {
@@ -95,7 +101,8 @@ export default {
   .note-p, .url-p {
     max-width: em(500px);
   }
-  .url-p, {
+  // .url-p, {
+  .url-p {
     direction: ltr;
     word-break: break-all;
     padding: em(5px);
