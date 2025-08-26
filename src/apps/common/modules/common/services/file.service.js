@@ -25,8 +25,8 @@ export function getFileError(file = {}, rootData) {
 export function getFileItemFromRootItem(file = {}, rootData) {
   return fileUtilsService.getFileItemFromRootItem(file, rootData);
 }
-export function fixFileSrcToThumbnail(file = {}, rootData, resizeOpts = null) {
-  return fileUtilsService.getFileThumbnailUrlFromRootData(file, rootData, config, resizeOpts);
+export function fixFileSrcToThumbnail(file = {}, rootData) {
+  return fileUtilsService.getFileThumbnailUrlFromRootData(file, rootData, config);
   // return fileUtilsService.getFileThumbUrl(file, config);
 }
 

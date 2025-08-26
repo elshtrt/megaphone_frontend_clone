@@ -74,9 +74,8 @@ export default {
       return this.$store.getters['organization/selectedItem'];
     },
     imgSrc() {
-      const opts = { h: 160 * 3 }
-      return fixFileSrcToThumbnail(this.release.mainImage, this.item, opts)
-        ? fixFileSrcToThumbnail(this.release.mainImage, this.item, opts)
+      return fixFileSrcToThumbnail(this.release.mainImage, this.item)
+        ? fixFileSrcToThumbnail(this.release.mainImage, this.item)
         : require('@/apps/megaphonApp/assets/images/image_placeholder.png');
     },
 
