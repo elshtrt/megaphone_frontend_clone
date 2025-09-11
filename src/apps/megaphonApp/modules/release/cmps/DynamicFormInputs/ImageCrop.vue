@@ -65,7 +65,7 @@ export default {
   computed: {
     imgToShow() {
       // return fixFileSrcToThumbnail(this.onlySrc? this.value : this.value?.src || ''); // defaultImg
-      return this.previewSrc || fixFileSrcToThumbnail(this.value, this.rootItem); // defaultImg
+      return this.previewSrc || fixFileSrcToThumbnail(this.value, this.rootItem) || require('@/apps/megaphonApp/assets/images/upload_placeholder.svg'); // defaultImg
     }
   },
   methods: { 

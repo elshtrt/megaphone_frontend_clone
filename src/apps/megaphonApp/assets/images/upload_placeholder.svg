@@ -1,0 +1,26 @@
+<svg width="300" height="200" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background - transparent -->
+  <rect width="300" height="200" fill="none" stroke="#ddd" stroke-width="3" stroke-dasharray="8,8"/>
+  
+  <!-- Image icon - better positioned -->
+  <g transform="translate(150, 90)">
+    <!-- Frame - less wide, better proportioned -->
+    <rect x="-60" y="-35" width="120" height="70" fill="none" stroke="#999" stroke-width="4" rx="8"/>
+    
+    <!-- Mountain/landscape - less spread out -->
+    <path d="M-50,25 L-20,-5 L20,5 L50,25 L50,25 L-50,25 Z" fill="#ccc"/>
+    
+    <!-- Sun - bigger -->
+    <circle cx="30" cy="-20" r="12" fill="#ffeb3b"/>
+    
+    <!-- Upload arrow - positioned to not be cut off -->
+    <g transform="translate(0, -55)">
+      <path d="M0,-20 L0,8 M-12,-10 L0,-20 L12,-10" stroke="#666" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+  
+  <!-- Text in Hebrew - closer to bottom -->
+  <text x="150" y="175" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="#666" direction="rtl" font-weight="bold">
+    העלאת תמונה
+  </text>
+</svg>

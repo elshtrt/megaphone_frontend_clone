@@ -79,7 +79,8 @@ export default {
           if (msg === 'encrypting') this.loadingMsg = 'Done uploding, encrypting...';
           else this.loadingMsg = `${percents.toFixed(3)}%`;
         });
-        if (uploadedRes.previewSrc) this.previewSrc = uploadedRes.previewSrc;
+        
+        if (uploadedRes.previewSrc) this.previewSrc = new URL(uploadedRes.previewSrc).origin + '/uploads' + new URL(uploadedRes.previewSrc).pathname;
         this.loadingMsg = '';
         const newVal = { name: originalName, title: originalName, type, src: uploadedRes.src, fileId: uploadedRes.fileId };
         // if (['mp4', 'mp3', 'wav'].includes(type)) alertService.toast({type: 'safe', msg: this.$t(`mediaUploadedAlert`), timeout: null});
