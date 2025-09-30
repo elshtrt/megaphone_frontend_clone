@@ -1,31 +1,64 @@
-//// service worker file from chat gpt;
 // Import Workbox
 importScripts('https://storage.googleapis.com/workbox-cdn/releases/6.4.1/workbox-sw.js');
 
 workbox.core.skipWaiting();
 workbox.core.clientsClaim();
 
-// Precaching (if any)
-// You can remove or comment out the following line if you don't want to precache anything
-// workbox.precaching.precacheAndRoute(self.__WB_MANIFEST);
+// Precaching with proper cache busting
+workbox.precaching.precacheAndRoute(self.__WB_MANIFEST);
 
-// Custom network-only strategy
-workbox.routing.setDefaultHandler(
-  new workbox.strategies.NetworkOnly()
+// Cache strategy for static assets with proper versioning
+workbox.routing.registerRoute(
+  ({ request }) => request.destination === 'script' || request.destination === 'style',
+  new workbox.strategies.CacheFirst({
+    cacheName: 'static-resources',
+    plugins: [
+      new workbox.cacheableResponse.CacheableResponsePlugin({
+        statuses: [0, 200],
+      }),
+      new workbox.expiration.ExpirationPlugin({
+        maxEntries: 50,
+        maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
+      }),
+    ],
+  })
 );
 
-// Clear all caches on activation
+// Network-first strategy for API calls
+workbox.routing.registerRoute(
+  ({ url }) => url.pathname.startsWith('/api/'),
+  new workbox.strategies.NetworkFirst({
+    cacheName: 'api-cache',
+    plugins: [
+      new workbox.cacheableResponse.CacheableResponsePlugin({
+        statuses: [0, 200],
+      }),
+      new workbox.expiration.ExpirationPlugin({
+        maxEntries: 50,
+        maxAgeSeconds: 5 * 60, // 5 minutes
+      }),
+    ],
+  })
+);
+
+// Clear old caches on activation
 self.addEventListener('activate', async (event) => {
   event.waitUntil(
-      (async () => {
-          const cacheNames = await caches.keys();
-          await Promise.all(cacheNames.map(cache => caches.delete(cache)));
-          console.log('All caches cleared');
-
-          // // Force all clients to reload
-          const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-          clients.forEach(client => client.navigate(client.url));
-      })()
+    (async () => {
+      const cacheNames = await caches.keys();
+      const validCacheNames = ['static-resources', 'api-cache'];
+      
+      await Promise.all(
+        cacheNames.map(cacheName => {
+          if (!validCacheNames.includes(cacheName)) {
+            console.log('Deleting old cache:', cacheName);
+            return caches.delete(cacheName);
+          }
+        })
+      );
+      
+      console.log('Cache cleanup completed');
+    })()
   );
 });
 

@@ -12,6 +12,10 @@ module.exports = {
     }
   },
   configureWebpack: {
+    output: {
+      filename: 'js/[name].[contenthash:8].js',
+      chunkFilename: 'js/[name].[contenthash:8].js'
+    },
     plugins: [
       // new CompressionPlugin({
       //   test: /\.js$|\.css$|\.html$/,
@@ -19,6 +23,12 @@ module.exports = {
       //   minRatio: 0.8
       // })
     ]
+  },
+  css: {
+    extract: {
+      filename: 'css/[name].[contenthash:8].css',
+      chunkFilename: 'css/[name].[contenthash:8].css'
+    }
   },
   pwa: {
     workboxPluginMode: "InjectManifest",
