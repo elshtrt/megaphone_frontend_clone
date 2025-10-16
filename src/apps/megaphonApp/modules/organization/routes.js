@@ -6,7 +6,6 @@ import OrganizationEdit from './views/OrganizationEdit';
 
 export const organizationRoutes = [
   {
-    name: 'OrganizationApp',
     path: '/organization',
     component: OrganizationApp,
     children: [

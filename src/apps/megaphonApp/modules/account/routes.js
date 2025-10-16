@@ -5,7 +5,6 @@ import AccountEdit from './views/AccountEdit';
 
 export const accountRoutes = [
   {
-    name: 'AccountApp',
     path: '/account/:organizationId',
     component: AccountApp,
     children: [

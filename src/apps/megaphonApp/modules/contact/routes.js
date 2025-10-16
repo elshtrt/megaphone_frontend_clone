@@ -6,7 +6,6 @@ export const contactRoutes = [
   {
     path: '/contact/:organizationId',
     component: ContactApp,
-    name: 'ContactApp',
     children: [
       {
         path: '/',

@@ -13,8 +13,6 @@ if (allParts.length === 1) {
   singleOrgMode = true;
 }
 
-console.log('INITIALIZING APP', subDomain);
-
 export default {
   pathname: location.pathname,
   client,

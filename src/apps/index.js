@@ -10,7 +10,6 @@ export const ClientApps = [DefaultClientAppData, AgamAppData, StreamTvAppData];
 // export default getSelectedAppData;
 
 export function getSelectedAppData(appName) {
-  console.log('GETTING APP', appName);
   if (appConfig.client) {
     // const app = ClientApps.find(c => c.name === getAppNameFromDomain(appConfig.subDomain)) || DefaultClientAppData;
     const app = ClientApps.find(c => appName === c.name) || DefaultClientAppData;

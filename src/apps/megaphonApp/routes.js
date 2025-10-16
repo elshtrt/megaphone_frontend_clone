@@ -23,8 +23,6 @@ import { organizationRoutes } from './modules/organization/routes';
 import AccountEditModal from './modules/account/cmps/AccountEditModal.vue';
 import { settingsRoutes } from '../common/modules/settings/routes';
 
-import FileViewer from '../common/modules/common/views/FileViewer.vue';
-
 
 export default [
   ...commonRoutes,
@@ -76,16 +74,6 @@ export default [
         component: ReleaseDetails,
         name: 'ReleaseDetails'
       },
-      {
-        path: '/file-viewer',
-        component: FileViewer,
-        name: 'FileViewer'
-      },
-      // {
-      //   path: '/contact/:organizationId',
-      //   component: ContactPage,
-      //   name: 'ContactPage'
-      // }
       ...contactRoutes,
       ...accountRoutes,
       ...organizationRoutes,

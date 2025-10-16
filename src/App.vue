@@ -214,13 +214,10 @@ export default {
         this.$i18n.setLocaleMessage(locale, Utils.concatItems(existedLocMsgs, messages));
       }
       // init fetchedLocales
-      console.log('fetchedLocales', this.$store.getters.fetchedLocales);
       for (let [locale, messages] of Object.entries(this.$store.getters.fetchedLocales)) {
         const existedLocMsgs = this.$i18n.getLocaleMessage(locale) || {};
         this.$i18n.setLocaleMessage(locale, Utils.concatItems(existedLocMsgs, messages));
       }
-
-      console.log('this.$i18n.messages', this.$i18n.messages);
 
       this.$store.commit({ type: 'setSelectedAppData', selectedAppData});
       this.selectedAppData = selectedAppData;

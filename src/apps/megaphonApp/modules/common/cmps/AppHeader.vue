@@ -177,7 +177,6 @@ export default {
 
 
     headerMode() {
-      console.log(this.$route.name);
       if (this.$route.name === 'ReleaseEdit') return 'ReleaseEdit';
       if (this.$route.name === 'ReleaseDistribution') return 'ReleaseDistribution';
       return 'default';
