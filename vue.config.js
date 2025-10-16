@@ -13,8 +13,8 @@ module.exports = {
   },
   configureWebpack: {
     output: {
-      filename: 'js/[name].[contenthash:8].js',
-      chunkFilename: 'js/[name].[contenthash:8].js'
+      filename: 'js/[name].[hash:8].js',
+      chunkFilename: 'js/[name].[hash:8].js'
     },
     plugins: [
       // new CompressionPlugin({
@@ -26,8 +26,8 @@ module.exports = {
   },
   css: {
     extract: {
-      filename: 'css/[name].[contenthash:8].css',
-      chunkFilename: 'css/[name].[contenthash:8].css'
+      filename: 'css/[name].[hash:8].css',
+      chunkFilename: 'css/[name].[hash:8].css'
     }
   },
   pwa: {
