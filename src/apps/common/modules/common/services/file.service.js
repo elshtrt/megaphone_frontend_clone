@@ -52,7 +52,6 @@ export function uploadFileToServer(file, organizationId, parentData) {
 }
 
 export async function chunkUploadFileToServer(file, organizationId, parentData, onChunkEndCb = (uploadStats) => {}) {
-  console.time('UPLOAD TIME');
   const CHUNK_SIZE = 1024 * 1024 * 10; // 10MB;
 
   const fileSize = file.size;
@@ -96,8 +95,6 @@ export async function chunkUploadFileToServer(file, organizationId, parentData, 
   const tasker = new TaskManager(undefined, 1, 1);
   for (let i = 0; i < totalChunks; i++) {
     const doIt = async () => {
-      console.log('ABOUT TO UPLOAD CHUNK', i + ' / ' + totalChunks);
-      console.time('TIME CHUNK ' + i);
       const start = i * CHUNK_SIZE;
       const end = Math.min(start + CHUNK_SIZE, fileSize);
       const chunk = file.slice(start, end);
@@ -131,8 +128,6 @@ export async function chunkUploadFileToServer(file, organizationId, parentData, 
         // }
       } else {
       }
-      console.log('UPLOADED CHUNK', i);
-      console.timeEnd('TIME CHUNK ' + i);
     }
     // const prm = doIt();
     const prm = tasker.appendTask(doIt);
@@ -144,7 +139,6 @@ export async function chunkUploadFileToServer(file, organizationId, parentData, 
     await Promise.all(prms);
     res = await httpService.post(`${ENDPOINT}/closeMultipartUpload/${organizationId}`, null, {...baseParams, uploadId});
   }
-  console.time('UPLOAD TIME');
   return res;
 }
 
