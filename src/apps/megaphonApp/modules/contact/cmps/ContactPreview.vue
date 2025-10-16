@@ -49,22 +49,34 @@ export default {
     //   default: false
     // }
   },
+  data() {
+    return {
+      cachedCompanyNames: null,
+      cachedTagNames: null
+    }
+  },
   methods: {
     getVal(field) {
-      const { contact } = this;
+      const { contact } = this
       switch (field) {
         case 'name':
-          // return contact.name || (contact.firstName && (contact.firstName + ' ' + (contact.lastName || ''))) || '';
-          return contactService.getContactPreviewName(contact);
+          return contactService.getContactPreviewName(contact)
         case 'company':
-          return (contact.company?.map(c => this.allCompanies.find(comp => comp._id === c)?.name || '').map(c => c.trim()).filter(Boolean) || []).join(', ') || '-';
+          // Use cached value if available
+          if (!this.cachedCompanyNames && this.allCompanies.length) {
+            this.cachedCompanyNames = (contact.company?.map(c => this.allCompanies.find(comp => comp._id === c)?.name || '').map(c => c.trim()).filter(Boolean) || []).join(', ') || '-'
+          }
+          return this.cachedCompanyNames || '-'
         case 'tags':
-          return (contact.tags?.map(c => this.allTags.find(tag => tag._id === c)?.name || '').map(c => c.trim()).filter(Boolean) || []).join(', ') || '-';
+          // Use cached value if available
+          if (!this.cachedTagNames && this.allTags.length) {
+            this.cachedTagNames = (contact.tags?.map(c => this.allTags.find(tag => tag._id === c)?.name || '').map(c => c.trim()).filter(Boolean) || []).join(', ') || '-'
+          }
+          return this.cachedTagNames || '-'
         case 'unsubscribed':
           return contact.unsubscribed? '✔' : '-'
         default:
-          return contact[field];
-
+          return contact[field]
       }
     }
   },

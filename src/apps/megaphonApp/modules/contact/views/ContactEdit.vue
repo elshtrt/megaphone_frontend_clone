@@ -1,8 +1,10 @@
 <template>
-  <div class="contact-edit app-form-styling flex column width-content align-start gap30" v-if="itemToEdit">
-    <h2 v-if="itemToEdit._id">{{$t('contactLocales.editContact')}}</h2>
-    <h2 v-else>{{$t('contactLocales.createContact')}}</h2>
-    <form v-if="itemToEdit" @submit.prevent="" class="flex column gap20 simple-form">
+  <div class="contact-edit app-form-styling flex column width-content align-start gap30">
+    <Loader v-if="isLoadingItem"/>
+    <template v-else-if="itemToEdit">
+      <h2 v-if="itemToEdit._id">{{$t('contactLocales.editContact')}}</h2>
+      <h2 v-else>{{$t('contactLocales.createContact')}}</h2>
+      <form @submit.prevent="" class="flex column gap20 simple-form">
       <FormInput labelholder="firstName" :required="true" type="text" v-model="itemToEdit.firstName"/>
       <FormInput labelholder="lastName" :required="true" type="text" v-model="itemToEdit.lastName"/>
       <FormInput labelholder="email" :required="true" type="text" v-model="itemToEdit.email"/>
@@ -32,7 +34,8 @@
       </div>
       <button class="btn big danger clear" v-if="itemToEdit._id" @click="deleteItem">{{$t('delete')}}</button>
     </div>
-    <Loader v-if="isLoading" fullScreen/>
+    <Loader v-if="isLoading"/>
+    </template>
   </div>
 
 </template>
@@ -49,7 +52,8 @@ export default {
   data() {
     return {
       itemToEdit: null,
-      unsubscribed: false
+      unsubscribed: false,
+      isLoadingItem: false
     }
   },
   computed: {
@@ -65,11 +69,23 @@ export default {
   },
   methods: {
     async getItem() {
+      // If no ID, it's "Add Contact" - initialize empty
+      if (!this.$route.params.id) {
+        this.itemToEdit = {
+          organizationId: this.orgId,
+          settings: { maxTimesAllowdToWatchVideo: 10 }
+        }
+        return
+      }
+      
+      // Load existing contact
+      this.isLoadingItem = true
       this.itemToEdit = await this.$store.dispatch({ type: 'contact/loadItem', id: this.$route.params.id, organizationId: this.orgId });
       this.itemToEdit.organizationId = this.orgId;
       this.unsubscribed = this.itemToEdit.unsubscribed || false;
       delete this.itemToEdit.unsubscribed;
       if (!this.itemToEdit.settings) this.itemToEdit.settings = { maxTimesAllowdToWatchVideo: 10 }
+      this.isLoadingItem = false
     },
     async saveItem() {
       if (!this.isItemValid) return;
@@ -93,7 +109,7 @@ export default {
     }
   },
   created() {
-    this.getItem();
+    this.getItem()
   },
   watch: {
     '$route.params.id'() {
@@ -113,13 +129,22 @@ export default {
 @import '@/assets/styles/global/index';
 .megaphon-app {
   .contact-edit {
-    max-width: 2000px;
-    padding: em(20px) 0;
+    max-width: 600px;
+    min-width: 500px;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: em(30px);
     // .input {
     //   max-width: 500px;
     // }
     .simple-form {
-      width: fit-content;
+      width: 100%;
+    }
+
+    @media (max-width: $small-screen-break) {
+      min-width: unset;
+      max-width: 95vw;
+      padding: em(20px);
     }
   //   .input {
   //     flex: 1;

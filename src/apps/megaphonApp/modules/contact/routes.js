@@ -1,6 +1,6 @@
-import ContactApp from './ContactApp';
-import ContactPage from './views/ContactPage';
-import ContactEdit from './views/ContactEdit';
+import ContactApp from './ContactApp'
+import ContactPage from './views/ContactPage'
+import ContactEdit from './views/ContactEdit'
 
 export const contactRoutes = [
   {
@@ -16,7 +16,8 @@ export const contactRoutes = [
       {
         path: 'edit/:id?',
         component: ContactEdit,
-        name: 'ContactEdit'
+        name: 'ContactEdit',
+        meta: { isModal: true }
       }
     ]
   }

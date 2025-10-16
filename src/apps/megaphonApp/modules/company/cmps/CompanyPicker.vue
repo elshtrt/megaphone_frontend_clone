@@ -10,7 +10,8 @@ export default {
   name: 'CompanyPicker',
   data() {
     return {
-      val: this.value || []
+      val: this.value || [],
+      cachedSelectOpts: null
     }
   },
   props: {
@@ -37,15 +38,23 @@ export default {
   },
   computed: {
     selectOpts() {
-      return this.allCompanies.sort((a, b) => a.name > b.name? 1 : -1).map(c => {
+      // Cache the sorted options to avoid re-sorting on every render
+      if (this.cachedSelectOpts && this.cachedSelectOpts.length === this.allCompanies.length) {
+        return this.cachedSelectOpts
+      }
+      
+      const sorted = [...this.allCompanies].sort((a, b) => a.name > b.name? 1 : -1).map(c => {
         return {
           label: c.name,
           value: c._id
         }
       })
+      
+      this.cachedSelectOpts = sorted
+      return sorted
     },
     allCompanies() {
-      return this.$store.getters['company/items'];
+      return this.$store.getters['company/items']
     }
   },
   methods: {
@@ -59,8 +68,8 @@ export default {
     }
   },
   async created() {
-    // if (!this.allCompanies.length)
-    await this.loadAllCompanies();
+    if (!this.allCompanies.length)
+      await this.loadAllCompanies();
   },
   watch: {
     organizationId() {

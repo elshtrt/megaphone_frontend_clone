@@ -12,6 +12,7 @@ export default {
   data() {
     return {
       val: this.value || [],
+      cachedSelectOpts: null
     }
   },
   props: {
@@ -38,15 +39,23 @@ export default {
   },
   computed: {
     selectOpts() {
-      return this.allTags.sort((a, b) => a.name > b.name? 1 : -1).map(c => {
+      // Cache the sorted options to avoid re-sorting on every render
+      if (this.cachedSelectOpts && this.cachedSelectOpts.length === this.allTags.length) {
+        return this.cachedSelectOpts
+      }
+      
+      const sorted = [...this.allTags].sort((a, b) => a.name > b.name? 1 : -1).map(c => {
         return {
           label: c.name,
           value: c._id
         }
       })
+      
+      this.cachedSelectOpts = sorted
+      return sorted
     },
     allTags() {
-      return this.$store.getters['tag/items'];
+      return this.$store.getters['tag/items']
     }
   },
   methods: {
@@ -60,8 +69,8 @@ export default {
     }
   },
   async created() {
-    // if (!this.allTags.length)
-    await this.loadAllTags();
+    if (!this.allTags.length)
+      await this.loadAllTags();
   },
   watch: {
     organizationId() {

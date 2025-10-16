@@ -3,7 +3,7 @@
     <h2 class="inner-page-sub-header">{{$t('contactLocales.contacts')}}</h2>
     <ItemSearchList
       class="height-all table-like-list"
-      :itemsData="allContactData"
+      :itemsData="contactDataForList"
       :initFilterBy="filterBy"
       @filter="getAllContacts"
       itemDetailesPageName="ContactDetails"
@@ -12,7 +12,7 @@
       :filterByCmp="ContactFilter"
       :showActions="false"
       :dontRoute="true"
-      :isLoading="isLoading"
+      :isLoading="listIsLoading"
       :showLoader="false"
       :propsToPass="{
         fields: isScreenWide? undefined : ['name', 'unsubscribed']
@@ -57,21 +57,21 @@
         </div>
       </template>
     </ItemSearchList>
-    <Loader v-if="isLoading" fullScreen/>
+    <Loader v-if="listIsLoading" fullScreen/>
   </section>
 </template>
 
 <script>
-import ItemSearchList from '@/apps/common/modules/common/cmps/ItemSearchList/ItemSearchList.vue';
-import Loader from '@/apps/common/modules/common/cmps/Loader.vue';
-import ContactPreview from '../cmps/ContactPreview.vue';
-import ContactFilter from '../cmps/ContactFilter.vue';
-import FormInput from '../../../../common/modules/common/cmps/FormInput.vue';
+import ItemSearchList from '@/apps/common/modules/common/cmps/ItemSearchList/ItemSearchList.vue'
+import Loader from '@/apps/common/modules/common/cmps/Loader.vue'
+import ContactPreview from '../cmps/ContactPreview.vue'
+import ContactFilter from '../cmps/ContactFilter.vue'
+import FormInput from '../../../../common/modules/common/cmps/FormInput.vue'
 
-import { httpService } from '@/apps/common/modules/common/services/http.service';
-import Tooltip from '../../../../common/modules/common/cmps/Tooltip.vue';
-import { alertService } from '@/apps/common/modules/common/services/alert.service';
-import { getSvgs } from '../../../assets/images/svgs';
+import { httpService } from '@/apps/common/modules/common/services/http.service'
+import Tooltip from '../../../../common/modules/common/cmps/Tooltip.vue'
+import { alertService } from '@/apps/common/modules/common/services/alert.service'
+import { getSvgs } from '../../../assets/images/svgs'
 
 export default {
   name: 'ContactPage',
@@ -79,12 +79,74 @@ export default {
     return {
       ContactPreview,
       ContactFilter,
-      contactsFiles: null
+      contactsFiles: null,
+      lastLoadedFilter: null,
+      isLoadingContacts: false,
+      hasLoadedOnce: false
+    }
+  },
+  computed: {
+    organizationId() {
+      return this.$route.params.organizationId
+    },
+    allContactData() {
+      return this.$store.getters['contact/data']
+    },
+    contactDataForList() {
+      // Don't reference $route here - it makes this computed reactive to route changes
+      // which causes re-renders when opening/closing modal
+      return this.allContactData
+    },
+    filterBy() {
+      return this.$store.getters['contact/filterBy']
+    },
+    isLoading() {
+      return this.$store.getters['contact/isLoading']
+    },
+    listIsLoading() {
+      // Only show loading on first load, never after
+      // This prevents re-renders when route changes or ContactEdit loads
+      if (this.hasLoadedOnce) {
+        return false
+      }
+      return this.isLoading
+    },
+    isScreenWide() {
+      return this.$store.getters.isScreenWide
+    },
+    svgs() {
+      return getSvgs()
     }
   },
   methods: {
     getAllContacts(filterBy) {
-      this.$store.dispatch({ type: 'contact/loadItems', filterBy: {...filterBy, includeUnsubscribed: true}, organizationId: this.$route.params.organizationId });
+      // Don't reload if we're on a modal route (ContactEdit)
+      if (this.$route.meta?.isModal) {
+        return
+      }
+      
+      // Don't reload if already loading (prevents double calls)
+      if (this.isLoadingContacts) {
+        return
+      }
+      
+      const filter = filterBy || this.filterBy || {}
+      // Add includeUnsubscribed before stringifying so the comparison includes it
+      const fullFilter = {...filter, includeUnsubscribed: true}
+      const filterString = JSON.stringify(fullFilter)
+      
+      // Don't reload if filter is the same as last loaded
+      if (this.lastLoadedFilter === filterString) {
+        return
+      }
+      
+      this.isLoadingContacts = true
+      this.lastLoadedFilter = filterString
+      this.$store.dispatch({ type: 'contact/loadItems', filterBy: fullFilter, organizationId: this.$route.params.organizationId })
+        .finally(() => {
+          this.isLoadingContacts = false
+          this.hasLoadedOnce = true
+        })
     },
     async uploadContactsFromFile(files) {
       if (!files?.length) return;
@@ -106,33 +168,24 @@ export default {
       this.contactsFiles = null;
       // this.$store.commit({type: 'contact/setProp', key: 'isLoading', value: false});
       this.$store.commit({type: 'contact/setLoading', key: 'isLoading', val: false});
-      this.getAllContacts();
-    }
-  },
-  computed: {
-    organizationId() {
-      return this.$route.params.organizationId;
-    },
-    allContactData() {
-      return this.$store.getters['contact/data'];
-    },
-    filterBy() {
-      return this.$store.getters['contact/filterBy'];
-    },
-    isLoading() {
-      return this.$store.getters['contact/isLoading'];
-    },
-    isScreenWide() {
-      return this.$store.getters.isScreenWide;
-    },
-
-    svgs() {
-      return getSvgs();
+      this.getAllContacts()
     }
   },
   watch: {
-    organizationId() {
-      this.getAllContacts();
+    organizationId(newVal, oldVal) {
+      if (newVal !== oldVal) {
+        this.getAllContacts()
+      }
+    }
+  },
+  created() {
+    this.getAllContacts()
+    // Preload tags and companies only if not already loaded
+    if (!this.$store.getters['tag/items']?.length) {
+      this.$store.dispatch({ type: 'tag/loadItems', filterBy: { organizationId: this.organizationId, pagination: { noLimit: true } } })
+    }
+    if (!this.$store.getters['company/items']?.length) {
+      this.$store.dispatch({ type: 'company/loadItems', filterBy: { organizationId: this.organizationId, pagination: { noLimit: true } } })
     }
   },
   components: { ItemSearchList, Loader, ContactPreview, ContactFilter, FormInput, Tooltip }
@@ -146,6 +199,7 @@ export default {
     max-width: 2000px;
     padding: em(20px) 0;
     height: auto;
+    position: relative;
     .actions {
       // text-align: end;
       margin-bottom: em(20px);
@@ -160,6 +214,7 @@ export default {
       text-decoration: unset !important;
     }
     // background-color: #E0E0E0;
+
   }
 }
 </style>
