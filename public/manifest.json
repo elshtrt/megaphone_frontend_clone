@@ -4,13 +4,13 @@
   "description": "Application to help orgenize your appartment",
   "icons": [
     {
-      "src": "favicon.png",
-      "sizes": "35x35",
+      "src": "/img/icons/favicon-32x32.png",
+      "sizes": "32x32",
       "type": "image/png"
     },
     {
-      "src": "favicon-175x175.png",
-      "sizes": "175x175",
+      "src": "/img/icons/favicon-16x16.png",
+      "sizes": "16x16",
       "type": "image/png"
     }
   ],
