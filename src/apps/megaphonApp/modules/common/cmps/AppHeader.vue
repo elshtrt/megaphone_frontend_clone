@@ -1,7 +1,7 @@
 <template>
   <header class="app-header flex align-center ignore-theme-style_" v-if="showHeader">
     <div class="container header-content width-all flex align-center space-between height-all" :class="{[$route.matched.find(c => c.name === 'MainSidebarView') || true ? 'full-screen-container' : 'container'] : true}">
-      <router-link v-if="!isUserWatchOnly || !selectedOrgId || isSingleOrgMode" :to="{name: 'ReleasePage', params: {organizationId: orgId || organization?._id} }" class="height-all">
+      <router-link v-if="(!isUserWatchOnly || !selectedOrgId || isSingleOrgMode) && orgId" :to="{name: 'ReleasePage', params: {organizationId: orgId} }" class="height-all">
         <div class="logo-title height-all flex align-center justify-center_" :class="{'centered-logo': (orgId != '-1') && (orgLogo || true) && isScreenWide }">
           <img v-if="showLogo" class="actual" :src="logoImgSrc" alt=""/>
         </div>
@@ -12,11 +12,13 @@
         <NavOrBurger class="release-actions align-center_ space-between flex gap10 height-all" side="left" v-if="showNavContent" :class="{'flex-1': isScreenWide}">
           <LoggedUserPreview v-if="isUserWatchOnly" class="to-the-right nav-item small-screen-item"/>
           <div class="links create-links nav-items flex align-center gap20 height-all" v-if="isOrgProducer">
-            <router-link class="nav-item create-nav gap15" :to="{ name: 'ReleaseEdit', params: {organizationId: orgId}, query: {releaseType: type.id} }" v-for="type in organization.releaseTypes" :key="type.id">
-              <button class="btn__ big primary">
-                <span class="hover-pop">{{$t('create')}} {{type.name}}</span>
-              </button>
-            </router-link>
+            <template v-for="type in organization.releaseTypes">
+              <router-link v-if="orgId" :key="type.id" class="nav-item create-nav gap15" :to="{ name: 'ReleaseEdit', params: {organizationId: orgId}, query: {releaseType: type.id} }">
+                <button class="btn__ big primary">
+                  <span class="hover-pop">{{$t('create')}} {{type.name}}</span>
+                </button>
+              </router-link>
+            </template>
           </div>
 
           <div class="nav-items flex align-center gap30 wrap height-all flex-1 justify-end">
@@ -125,13 +127,40 @@ export default {
       return appConfig.singleOrgMode;
     },
     orgId() {
-      return this.$route.params.organizationId;
+      return this.$route.params.organizationId || this.organization?._id;
     },
     organization() {
       return this.$store.getters['organization/selectedItem'];
     },
     orgLogo() {
-      return fixFileSrcToThumbnail(this.organization?.logo, this.organization);
+      // Check logoUrl first (string), then logo (object)
+      const logo = this.organization?.logoUrl || this.organization?.logo;
+      if (!logo) return '';
+      
+      // Handle direct URL strings (like organization logos)
+      if (typeof logo === 'string') {
+        // Process the URL to ensure uploads/ prefix and https:// protocol
+        if (logo.includes('megaphonecs.s3.amazonaws.com') || logo.includes('images.megaphon.co.il')) {
+          let processedUrl = logo;
+          // Convert S3 URLs to CloudFront URLs
+          if (logo.includes('megaphonecs.s3.amazonaws.com')) {
+            processedUrl = logo.replace('megaphonecs.s3.amazonaws.com', 'images.megaphon.co.il');
+          }
+          // Ensure uploads/ prefix
+          if (processedUrl.includes('images.megaphon.co.il/') && !processedUrl.includes('images.megaphon.co.il/uploads/')) {
+            processedUrl = processedUrl.replace('images.megaphon.co.il/', 'images.megaphon.co.il/uploads/');
+          }
+          // Ensure https:// protocol
+          if (!processedUrl.startsWith('http')) {
+            processedUrl = `https://${processedUrl}`;
+          }
+          return processedUrl;
+        }
+        return logo;
+      }
+      
+      // Handle file objects
+      return fixFileSrcToThumbnail(logo, this.organization);
     },
     logoImgSrc() {
       const megaphonLogo = this.$store.getters.envManagement?.logo || require('@/apps/megaphonApp/assets/images/Megaphon_logo_v.png');
@@ -200,7 +229,7 @@ export default {
     getOnlyOrgsToShow: organizationService.getOnlyOrgsToShow,
     setOrg(orgId) {
       if (orgId === 'new') this.$router.push({name: 'JoinOrgPage'});
-      else this.$router.push({ name: 'ReleasePage', params: { organizationId: orgId } });
+      else if (orgId) this.$router.push({ name: 'ReleasePage', params: { organizationId: orgId } });
     },
 
     isOrgPending(orgId) {

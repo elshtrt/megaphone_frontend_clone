@@ -11,6 +11,23 @@ module.exports = {
       title: "Megaphon"
     }
   },
+  chainWebpack: config => {
+    // Configure preloading more precisely to avoid warnings
+    config.plugin('preload').tap(options => {
+      options[0] = {
+        rel: 'preload',
+        include: 'initial',
+        fileBlacklist: [/\.map$/, /hot-update\.js$/, /runtime\..*\.js$/]
+      }
+      return options
+    })
+    
+    config.plugin('prefetch').tap(options => {
+      options[0].fileBlacklist = options[0].fileBlacklist || []
+      options[0].fileBlacklist.push(/\.map$/, /hot-update\.js$/)
+      return options
+    })
+  },
   configureWebpack: {
     output: {
       filename: 'js/[name].[hash:8].js',

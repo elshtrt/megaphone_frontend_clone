@@ -69,6 +69,24 @@ export default {
     }
   },
   methods: { 
+    validateImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(true); // Valid image
+        };
+        
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Not a valid image file'));
+        };
+        
+        img.src = url;
+      });
+    },
     async uploadFile() {
       const file = this.base64ToFile(this.getCroppedImg());
       if (!file) return;
@@ -87,6 +105,18 @@ export default {
     async chooseFile() {
       const file = this.getFileFromInput(this.$refs.inputEl);
       if (!file) return;
+      
+      // Validate image content before processing
+      try {
+        await this.validateImageFile(file);
+      } catch (error) {
+        alertService.toast({
+          type: 'danger', 
+          msg: 'Please upload a valid image file (JPG, PNG, GIF, WebP, etc.)'
+        });
+        return;
+      }
+      
       this.isLoading = true;
       try {
         this.imgBase64ToCrop = await this.fileToBase64(file);

@@ -19,20 +19,18 @@
         @input="val => $emit('input', val, basePath)"
       />
       <div v-if="dataFieldToRender.type === 'ROW'" class="flex gap10 row-container">
-        <template v-for="field in dataFieldToRender.fields">
-          <DynamicInput
-            vfor="field in dataFieldToRender.fields"
-            :key="field.fieldName"
-            :dataField="field"
-            :basePath___="field.fieldName"
-            :basePath="[basePath, field?.fieldName].filter(Boolean).join('.')"
-            :organization="organization"
-            :parentItem="parentItem"
-            :release="release"
-            :value="(field?.fieldName)? getVal(parentItem, [basePath, field?.fieldName].filter(Boolean).join('.')) : parentItem"
-            @input="(val, path) => $emit('input', val, path)"
-          />
-        </template>
+        <DynamicInput
+          v-for="field in dataFieldToRender.fields"
+          :key="field.fieldName"
+          :dataField="field"
+          :basePath___="field.fieldName"
+          :basePath="[basePath, field?.fieldName].filter(Boolean).join('.')"
+          :organization="organization"
+          :parentItem="parentItem"
+          :release="release"
+          :value="(field?.fieldName)? getVal(parentItem, [basePath, field?.fieldName].filter(Boolean).join('.')) : parentItem"
+          @input="(val, path) => $emit('input', val, path)"
+        />
       </div>
       <table v-if="dataFieldToRender.type === 'TABLE'" colspacing="5px" class="flex-1 width-content">
         <!-- <tr class="flexx align-center gap10" v-if="value && value.length">
@@ -301,15 +299,52 @@ export default {
 
         case 'LOGOSELECTION':
           this.cmpName = 'FormInput';
-          this.propsToPass = { ...propsToPass, type: 'select', items: this.organization?.logos?.map(c => ({value: c.url, img: c.url, label: c.title})) || [] };
+          const logoItems = this.organization?.logos?.map(c => {
+            // Process the URL to ensure uploads/ prefix
+            let processedUrl = c.url;
+            if (c.url && c.url.includes('images.megaphon.co.il/') && !c.url.includes('images.megaphon.co.il/uploads/')) {
+              processedUrl = c.url.replace('images.megaphon.co.il/', 'images.megaphon.co.il/uploads/');
+            }
+            return {value: c.url, img: processedUrl, label: c.title};
+          }) || [];
+          this.propsToPass = { ...propsToPass, type: 'select', items: logoItems };
           break;
         case 'SELECTIONWITHIMAGE': // change to somethong like: IMG_SELECTION_FOR_VIDEO_LINK
           this.cmpName = 'FormInput';
-          const _getYoutubeVideoThumb = (url, index = 0) => { // from old developer's code:
+          const _getYoutubeVideoThumb = (url, index = 0) => {
             if (!url) return '';
-            const results = url.match('[\\?&]v=([^&#]*)');
-            const video = results === null ? url : results[1];
-            return `http://img.youtube.com/vi/${video}/maxres${index}.jpg`;
+            
+            // Extract video ID from various YouTube URL formats
+            let videoId = '';
+            const patterns = [
+              /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+              /youtube\.com\/v\/([^&\n?#]+)/,
+              /youtube\.com\/watch\?.*v=([^&\n?#]+)/
+            ];
+            
+            for (const pattern of patterns) {
+              const match = url.match(pattern);
+              if (match) {
+                videoId = match[1];
+                break;
+              }
+            }
+            
+            if (!videoId) return '';
+            
+            // YouTube provides 4 different thumbnail frames (0, 1, 2, 3)
+            // These are automatically generated frames from different points in the video
+            const frameIndex = Math.min(index, 3); // YouTube provides frames 0, 1, 2, 3
+            
+            // For the first option, try to get the highest quality thumbnail available
+            // For other options, use the different frames (they're only available in standard quality)
+            if (index === 0) {
+              // Try maxresdefault first, but it's not always available
+              // Fallback to hqdefault if maxresdefault doesn't exist
+              return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+            } else {
+              return `https://img.youtube.com/vi/${videoId}/${frameIndex}.jpg`;
+            }
           };
           const videoUrl = Utils.getDeepVal(this.parentItem, this.basePath.replace(this.dataField.fieldName, this.dataField.linkedVideoField));
           this.propsToPass = { 
