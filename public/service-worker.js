@@ -3,8 +3,9 @@
 // Vue CLI v5+ uses Workbox v6 which creates __WB_MANIFEST
 // The build will inject Workbox before this file runs
 
-workbox.core.skipWaiting();
-workbox.core.clientsClaim();
+// Use native service worker APIs (recommended)
+self.skipWaiting();
+self.clients.claim();
 
 // Precaching with proper cache busting
 // Support both v4 (__precacheManifest) and v6+ (__WB_MANIFEST) formats
@@ -19,15 +20,16 @@ if (manifest && Array.isArray(manifest) && manifest.length > 0) {
 }
 
 // Cache strategy for static assets with proper versioning
+// Workbox v4 API: use Plugin instead of CacheableResponsePlugin/ExpirationPlugin
 workbox.routing.registerRoute(
   ({ request }) => request.destination === 'script' || request.destination === 'style',
   new workbox.strategies.CacheFirst({
     cacheName: 'static-resources',
     plugins: [
-      new workbox.cacheableResponse.CacheableResponsePlugin({
+      new workbox.cacheableResponse.Plugin({
         statuses: [0, 200],
       }),
-      new workbox.expiration.ExpirationPlugin({
+      new workbox.expiration.Plugin({
         maxEntries: 50,
         maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
       }),
@@ -41,10 +43,10 @@ workbox.routing.registerRoute(
   new workbox.strategies.NetworkFirst({
     cacheName: 'api-cache',
     plugins: [
-      new workbox.cacheableResponse.CacheableResponsePlugin({
+      new workbox.cacheableResponse.Plugin({
         statuses: [0, 200],
       }),
-      new workbox.expiration.ExpirationPlugin({
+      new workbox.expiration.Plugin({
         maxEntries: 50,
         maxAgeSeconds: 5 * 60, // 5 minutes
       }),
