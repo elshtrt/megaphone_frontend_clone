@@ -1,6 +1,7 @@
 import i18n from '@/plugins/i18n';
 import '@/plugins/dnd';
 import '@/plugins/chartJs';
+import routerErrorHandler from '@/plugins/router-error-handler';
 import Vue from 'vue'
 import App from './App.vue'
 import './registerServiceWorker'
@@ -11,6 +12,9 @@ import './assets/styles/index.scss';
 
 
 Vue.config.productionTip = false
+
+// Install router error handler plugin
+Vue.use(routerErrorHandler)
 
 new Vue({
   router,
