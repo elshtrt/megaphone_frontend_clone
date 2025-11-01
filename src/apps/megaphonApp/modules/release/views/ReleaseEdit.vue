@@ -189,12 +189,23 @@ export default {
       this.itemToEdit.design[key] = val;
       await this.saveItem();
       this.randIframeUrlId = Utils.getRandomId('');
+    },
+
+    handleBeforeUnload(event) {
+      if (this.didChange) {
+        // Trigger browser's native confirmation dialog
+        event.preventDefault();
+        event.returnValue = ''; // Modern browsers require this
+        return ''; // For older browsers
+      }
     }
   },
   mounted() {
     setTimeout(() => {
       window.scroll(0, 0);
     }, 300);
+    // Add beforeunload listener to warn about unsaved changes
+    window.addEventListener('beforeunload', this.handleBeforeUnload);
   },
   async created() {
     await this.getOrg();
@@ -204,6 +215,8 @@ export default {
   },
   destroyed() {
     evManager.off('file-uploaded', this.onFileUploaded);
+    // Remove beforeunload listener
+    window.removeEventListener('beforeunload', this.handleBeforeUnload);
   },
   watch: {
     '$route.params.id'() {
