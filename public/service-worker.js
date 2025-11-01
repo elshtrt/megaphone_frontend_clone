@@ -5,7 +5,7 @@
 
 // Use native service worker APIs (recommended)
 self.skipWaiting();
-self.clients.claim();
+// Note: clients.claim() is called in activate event after activation
 
 // Precaching with proper cache busting
 // Support both v4 (__precacheManifest) and v6+ (__WB_MANIFEST) formats
@@ -71,8 +71,25 @@ self.addEventListener('activate', async (event) => {
       const cacheNames = await caches.keys();
       console.log(`${CACHE_BUST_LOG_PREFIX} Found ${cacheNames.length} existing cache(s):`, cacheNames);
       
+      // Valid cache names to keep
       const validCacheNames = ['static-resources', 'api-cache'];
-      const cachesToDelete = cacheNames.filter(cacheName => !validCacheNames.includes(cacheName));
+      // Workbox precache cache format: workbox-precache-v2-<scope>
+      // We should keep the current precache cache - Workbox manages it automatically
+      const precacheCachePattern = /^workbox-precache-v2-/;
+      
+      // Filter caches to delete (exclude valid caches and current precache)
+      const cachesToDelete = cacheNames.filter(cacheName => {
+        // Keep all precache caches (Workbox will manage old ones)
+        if (precacheCachePattern.test(cacheName)) {
+          return false;
+        }
+        // Keep valid cache names
+        if (validCacheNames.includes(cacheName)) {
+          return false;
+        }
+        // Delete everything else (old/obsolete caches)
+        return true;
+      });
       
       if (cachesToDelete.length > 0) {
         console.log(`${CACHE_BUST_LOG_PREFIX} 🗑️ Deleting ${cachesToDelete.length} old cache(s):`, cachesToDelete);
