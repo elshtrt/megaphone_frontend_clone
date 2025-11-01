@@ -31,7 +31,7 @@ function storeCacheBustEvent(eventData) {
 }
 
 if ((process.env.NODE_ENV === 'production')) {
-  register(`${process.env.BASE_URL}service-worker.js?v=${Date.now()}`, {
+  register(`${process.env.BASE_URL}service-worker.js`, {
     ready () {
       console.log(
         'App is being served from cache by a service worker.\n' +

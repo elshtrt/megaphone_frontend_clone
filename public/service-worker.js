@@ -1,11 +1,22 @@
-// Import Workbox
-importScripts('https://storage.googleapis.com/workbox-cdn/releases/6.4.1/workbox-sw.js');
+// Note: Workbox is injected by the build process (vue-cli-plugin-pwa)
+// Vue CLI v4 uses Workbox v4 which creates __precacheManifest
+// Vue CLI v5+ uses Workbox v6 which creates __WB_MANIFEST
+// The build will inject Workbox before this file runs
 
 workbox.core.skipWaiting();
 workbox.core.clientsClaim();
 
 // Precaching with proper cache busting
-workbox.precaching.precacheAndRoute(self.__WB_MANIFEST);
+// Support both v4 (__precacheManifest) and v6+ (__WB_MANIFEST) formats
+const manifest = self.__WB_MANIFEST || self.__precacheManifest;
+
+if (manifest && Array.isArray(manifest) && manifest.length > 0) {
+  workbox.precaching.precacheAndRoute(manifest);
+} else {
+  console.warn('🔄 [CACHE BUST] ⚠️ Service worker manifest not found or empty. Precaching skipped.');
+  console.log('🔄 [CACHE BUST] __WB_MANIFEST:', self.__WB_MANIFEST);
+  console.log('🔄 [CACHE BUST] __precacheManifest:', self.__precacheManifest);
+}
 
 // Cache strategy for static assets with proper versioning
 workbox.routing.registerRoute(
@@ -46,7 +57,8 @@ const CACHE_BUST_LOG_PREFIX = '🔄 [CACHE BUST]';
 
 self.addEventListener('install', (event) => {
   console.log(`${CACHE_BUST_LOG_PREFIX} 🔨 NEW SERVICE WORKER INSTALLING...`);
-  console.log(`${CACHE_BUST_LOG_PREFIX} Pre-caching assets from manifest:`, self.__WB_MANIFEST?.length || 0, 'files');
+  const manifest = self.__WB_MANIFEST || self.__precacheManifest;
+  console.log(`${CACHE_BUST_LOG_PREFIX} Pre-caching assets from manifest:`, manifest?.length || 0, 'files');
 });
 
 self.addEventListener('activate', async (event) => {
