@@ -11,6 +11,7 @@ import SideBar from '../cmps/SideBar/SideBar.vue';
 import evManager from '@/apps/common/modules/common/services/event-emmiter.service.js';
 import { organizationService } from '../../organization/services/organization.service';
 import appConfig from '../../../../../appConfig';
+import config from '@/config';
 import { consts } from '@/apps/common/modules/common/services/const.service.js';
 // import { setDynamicStylingThemeEl } from '@/apps/common/modules/common/services/dynamicPages.service';
 // import allThemes from '../../../themes/index';
@@ -118,7 +119,8 @@ export default {
       }
       // if (!id) return;
       const org = await this.$store.dispatch({ type: 'organization/loadItem', id, isToInheritData: true });
-      if (org.redirectUrl) return window.open(org.redirectUrl, '_self');
+      // Don't redirect in development
+      if (org.redirectUrl && !config.isDev) return window.open(org.redirectUrl, '_self');
     },
     
     createNewFolder(orgId, newFolderPath) {

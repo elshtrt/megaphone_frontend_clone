@@ -95,6 +95,7 @@ import DropDiv from '../dnd/DropDiv.vue';
 import { organizationService } from '../../../organization/services/organization.service';
 import LoggedUserPreview from '../../../../../common/modules/auth/cmps/LoggedUserPreview.vue';
 import appConfig from '@/appConfig';
+import config from '@/config';
 import CostumeNavBar from '../../../../../common/modules/common/cmps/CostumeNavBar.vue';
 import  { getSvgs } from '../../../../assets/images/svgs.js';
 export default {
@@ -148,7 +149,8 @@ export default {
     },
     selectOrg(org) {
       if (this.isOrgPending(org)) return;
-      if (org.redirectUrl) return window.open(org.redirectUrl, '_blank');
+      // Don't redirect in development
+      if (org.redirectUrl && !config.isDev) return window.open(org.redirectUrl, '_blank');
       const orgId = org._id;
       this.$router.push({ name: 'ReleasePage', params: { organizationId: orgId } });
       this.showFolders = false;
