@@ -137,7 +137,7 @@ export default {
       } catch (error) {
         alertService.toast({
           type: 'danger', 
-          msg: 'Please upload a valid image file (JPG, PNG, GIF, WebP, etc.)'
+          msg: this.$t('invalidImageFileError')
         });
         return;
       }
