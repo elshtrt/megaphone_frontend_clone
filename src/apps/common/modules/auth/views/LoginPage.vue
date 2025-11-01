@@ -36,9 +36,15 @@ import { fixFileSrcToThumbnail } from '@/apps/common/modules/common/services/fil
 
 export default {
   name: 'LoginPage',
+  created() {
+    // Security: Remove any existing userCred from localStorage
+    if (localStorage.userCred) {
+      localStorage.removeItem('userCred')
+    }
+  },
   data() {
     return {
-      userCred: JSON.parse(localStorage.userCred || 'null') || {
+      userCred: {
         email: '',
         password: ''
       },
@@ -65,7 +71,6 @@ export default {
     async login() {
       if (!this.isUserValid) return;
       if (this.userCred.username) delete this.userCred.username;
-      localStorage.userCred = JSON.stringify(this.userCred);
       const res = await this.$store.dispatch({ type: 'auth/login', cred: this.userCred, organizationId: appConfig.appOrganization?._id || appConfig.appOrganizationId /*sometimes undefined*/ });
       if (res.needs2FactorAuth) {
         // this.showFinishAuthModal = true;

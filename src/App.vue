@@ -89,6 +89,11 @@ export default {
     }
   },
   async created() {
+    // Security: Remove userCred from localStorage on app startup
+    if (typeof localStorage !== 'undefined' && localStorage.userCred) {
+      localStorage.removeItem('userCred')
+    }
+    
     this.isLoading = true;
     try {
       await loadScripts();
