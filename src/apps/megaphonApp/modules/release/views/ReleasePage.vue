@@ -67,13 +67,25 @@ export default {
 
       let routeName = this.pageNameInQuery;
       if (!routeName) {
-        this.$router.push(this.firstPageRoute);
-        routeName = this.pageNameInQuery;
-        if (!routeName) return;
-        // return;
+        const targetRoute = this.firstPageRoute
+        const targetPageName = targetRoute.query.page
+        // Only navigate if there's a valid page name and it's different from current
+        if (targetPageName && targetPageName !== this.pageNameInQuery) {
+          this.$router.push(targetRoute).catch(err => {
+            // Ignore NavigationDuplicated errors
+            if (err.name !== 'NavigationDuplicated') {
+              throw err
+            }
+          })
+          routeName = targetPageName
+        } else {
+          // If no valid route, use the first auth route directly
+          routeName = this.allAuthRoutes?.[0]?.name
+        }
+        if (!routeName) return
       }
       let filterItem = this.organization?.routes.find(c => c.name === routeName) || this.allAuthRoutes?.[0] || undefined;
-      if (this.noPageMode) filterItem = { releaseFilter: { releaseTpes: templateUtils.getAllReleaseTypesForOrg(org).map(c => c.id) } }
+      if (this.noPageMode) filterItem = { releaseFilter: { releaseTpes: templateUtils.getAllReleaseTypesForOrg(this.organization).map(c => c.id) } }
       if (!filterItem) return;
       if (!organizationService.isAccountAuthorizedToRoute(this.loggedUser, this.organization, filterItem.id)) return;
       this.$store.dispatch({ type: 'release/loadItems', filterBy, includeExpiredReleases: true, orgFilter: filterItem.releaseFilter, folder: this.selectedFolder, organizationId: this.$route.params.organizationId });
@@ -97,7 +109,20 @@ export default {
         return;
       }
       if (!organizationService.isAccountAuthorizedToRoute(this.loggedUser, this.organization, this.pageNameInQuery)) {
-        this.$router.push(this.firstPageRoute);
+        const targetRoute = this.firstPageRoute
+        const targetPageName = targetRoute.query.page
+        // Only navigate if there's a valid page name and it's different from current
+        if (targetPageName && targetPageName !== this.pageNameInQuery) {
+          this.$router.push(targetRoute).catch(err => {
+            // Ignore NavigationDuplicated errors
+            if (err.name !== 'NavigationDuplicated') {
+              throw err
+            }
+          })
+        } else {
+          // If no valid route, just call getAllReleases which will handle it
+          this.getAllReleases()
+        }
       } else {
         this.getAllReleases();        
       }
