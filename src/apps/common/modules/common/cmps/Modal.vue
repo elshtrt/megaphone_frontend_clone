@@ -31,8 +31,6 @@ export default {
 <style lang="scss">
 @import '@/assets/styles/global/index';
 .modal-container {
-  --clr-0: black;
-  --clr-1: white;
   position: absolute;
   z-index: 30;
   height: 100%;
@@ -57,22 +55,38 @@ export default {
     width: fit-content;
     height: fit-content;
     max-width: 95vw;
+    max-height: 90vh;
     transform: translate(-50%, -50%);
 
-    overflow: auto;
+    overflow: hidden;
 
     @media (max-width: $small-screen-break) {
       min-width: 90vw;
     }
 
     .close-btn {
-      width: em(15px);
-      height: em(15px);
+      width: em(16px);
+      height: em(16px);
       position: absolute;
-      top: em(5px);
-      inset-inline-start: em(5px);
-      font-size: rem(15px);
+      top: em(15px);
+      inset-inline-end: em(15px);
+      inset-inline-start: auto;
+      font-size: rem(16px);
       line-height: 1em;
+      z-index: 35;
+      background-color: transparent;
+      // Use a toned-down grey that works on both light and dark backgrounds
+      color: #666;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      cursor: pointer;
+      transition: color 0.2s;
+      font-weight: normal;
+      &:hover {
+        color: #333;
+      }
     }
 
     &.modal-style {
@@ -83,9 +97,31 @@ export default {
       // color: black;
       background-color: var(--clr-1);
       color: var(--clr-0);
+      display: flex;
+      flex-direction: column;
       .input, input, select {
         background-color: var(--clr-1) !important;
         color: var(--clr-0) !important;
+      }
+      // Ensure labels are visible - use heading color for better contrast
+      // Add text-shadow for visibility on dark backgrounds
+      label, .label {
+        color: var(--clr-4, var(--clr-0)) !important;
+        text-shadow: 0 0 em(2px) rgba(255, 255, 255, 0.3);
+      }
+      // Constrain dropdowns to modal boundaries - ensure they don't overflow modal
+      .form-input {
+        .drop-down {
+          max-height: calc(250px) !important;
+        }
+      }
+      // Make modal content (slot) scrollable - exclude close button
+      > *:not(.close-btn) {
+        overflow-y: hidden;
+        overflow-x: hidden;
+        flex: 1;
+        min-height: 0;
+        max-height: 100%;
       }
       // .btn {
       //   box-shadow: 0 0 em(10px) em(1px) rgba(0,0,0,0.2);

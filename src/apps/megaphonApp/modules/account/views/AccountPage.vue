@@ -12,7 +12,7 @@
       :filterByCmp="AccountFilter"
       :showActions="false"
       :dontRoute="true"
-      :isLoading="isLoading"
+      :isLoading="listIsLoading"
       :showLoader="false"
       layoutMode="flex"
     >
@@ -34,7 +34,7 @@
         </div>
       </template>
     </ItemSearchList>
-    <Loader v-if="isLoading" fullScreen/>
+    <Loader v-if="listIsLoading" fullScreen/>
   </section>
 </template>
 
@@ -54,11 +54,24 @@ export default {
   data() {
     return {
       AccountPreview,
-      AccountFilter
+      AccountFilter,
+      lastLoadedFilter: null,
+      isLoadingAccounts: false,
+      hasLoadedOnce: false
     }
   },
   methods: {
     getAllAccounts(filterBy, orgId) {
+      // Don't reload if we're on a modal route (AccountEdit)
+      if (this.$route.meta?.isModal) {
+        return
+      }
+      
+      // Don't reload if already loading (prevents double calls)
+      if (this.isLoadingAccounts) {
+        return
+      }
+      
       filterBy = {...filterBy};
       filterBy.organizationId = typeof orgId === 'string'? orgId : this.$route.params.organizationId;
       if (filterBy.organizationId == '-1') {
@@ -71,7 +84,21 @@ export default {
         // roleType = producerAndAdmin | watchOnly
         filterBy.roleType = this.queryRoleType;
       }
-      this.$store.dispatch({ type: 'account/loadItems', filterBy });
+      
+      const filterString = JSON.stringify(filterBy)
+      
+      // Don't reload if filter is the same as last loaded
+      if (this.lastLoadedFilter === filterString) {
+        return
+      }
+      
+      this.isLoadingAccounts = true
+      this.lastLoadedFilter = filterString
+      this.$store.dispatch({ type: 'account/loadItems', filterBy })
+        .finally(() => {
+          this.isLoadingAccounts = false
+          this.hasLoadedOnce = true
+        })
     },
     async approveAccount(account, orgId) {
       if (!await alertService.Confirm(this.$t(`organizationLocales.alerts.confirmAccountApproval`))) return;
@@ -104,6 +131,14 @@ export default {
     isLoading() {
       return this.$store.getters['account/isLoading'];
     },
+    listIsLoading() {
+      // Only show loading on first load, never after
+      // This prevents re-renders when route changes or AccountEdit loads
+      if (this.hasLoadedOnce) {
+        return false
+      }
+      return this.isLoading
+    },
     queryRoleType() {
       return this.$route.query.roleType;
     }
@@ -118,6 +153,7 @@ export default {
     }
   },
   created() {
+    this.getAllAccounts()
     evManager.on('get-all-accounts', this.onGetAllAccounts);
     evManager.on('approveAccount', this.approveAccount);
   },

@@ -627,15 +627,17 @@ export default {
       }
       .inner-square {
         top: em(11px);
-        border-bottom: em(5px) solid white;
+        // Use theme background color instead of hardcoded white
+        border-bottom: em(5px) solid var(--clr-1);
       }
       .drop-down {
         height: 0;
         overflow: hidden;
         // overflow: auto;
         max-height: em(500px);
-        color: #606266;
-        background-color: #fff;
+        // Use organization branding colors
+        color: var(--clr-0);
+        background-color: var(--clr-1);
         min-width: calc(100% + em(2px));
         width: fit-content;
         position: absolute;
@@ -652,12 +654,16 @@ export default {
         transition: opacity 0.3s;
         box-shadow: 0px 0px em(5px) em(3px) rgba(0, 0, 0, 0.2);
         border-radius: em(4px);
+        // Constrain dropdown to parent container (modal) - 95% of available height
+        // This ensures it doesn't overflow the modal and create double scrollbars
+        max-height: calc(95vh - 150px);
         > * {
           width: 100%;
           // height: em(32px);
           // line-height: em(34px);
           &:not(:last-child) {
-            border-bottom: em(1px) solid rgb(210, 210, 210);
+            // Use a subtle border that works with branding
+            border-bottom: em(1px) solid var(--clr-2, rgba(128, 128, 128, 0.3));
           }
           display: flex;
           // align-items: center;
@@ -665,11 +671,15 @@ export default {
           padding: em(5px) em(20px);
           cursor: pointer;
           &:hover {
-            background-color: #f5f7fa;
+            // Hover background that contrasts with main background
+            background-color: var(--clr-3, rgba(128, 128, 128, 0.1));
           }
         }
         input {
           width: fit-content;
+          // Ensure input text is visible
+          color: var(--clr-0);
+          background-color: var(--clr-1);
         }
       }
       &.open {
@@ -682,7 +692,12 @@ export default {
           z-index: 5;
           top: calc(100% + #{em(12px)});
           height: unset;
-          overflow: auto;
+          overflow-y: auto;
+          overflow-x: visible;
+          // Ensure dropdown doesn't exceed modal boundaries
+          // Calculate max-height more conservatively to prevent modal scrolling
+          // Use a smaller value to ensure it stays well within modal viewport
+          max-height: calc(85vh - 250px);
         }
       }
     }
@@ -691,7 +706,8 @@ export default {
       width: em(50px);
       height: em(50px);
       object-fit: contain;
-      background-color: rgb(206, 206, 206);
+      // Use theme background for images
+      background-color: var(--clr-3, rgb(206, 206, 206));
     }
   }
 

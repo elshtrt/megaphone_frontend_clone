@@ -1,5 +1,7 @@
 <template>
-  <fieldset v-if="accountToEdit" class="account-edit width-content app-form-styling simple-form flex column align-start gap40" :disabled="isDisabled">
+  <div class="account-edit app-form-styling flex column width-content align-start gap30">
+    <Loader v-if="isLoadingItem"/>
+    <fieldset v-else-if="accountToEdit" class="width-content simple-form flex column align-start gap40" :disabled="isDisabled">
     <h2 v-if="accountToEdit._id">{{$t('accountLocales.editAccount')}}</h2>
     <h2 v-else>{{$t('accountLocales.createAccount')}}</h2>
     <form v-if="accountToEdit" @submit.prevent="saveAccount" class="flex column gap20">
@@ -41,11 +43,13 @@
       </div>
       <button class="btn big danger clear" @click="deleteAccount" v-if="accountToEdit._id && !isNested">{{$t('delete')}}</button>
     </div>
-  </fieldset>
+    </fieldset>
+  </div>
 </template>
 
 <script>
 import FormInput from '@/apps/common/modules/common/cmps/FormInput.vue';
+import Loader from '@/apps/common/modules/common/cmps/Loader.vue';
 import { consts } from '@/apps/common/modules/common/services/const.service.js';
 import { organizationService } from '../../organization/services/organization.service';
 import { Utils } from '@/apps/common/modules/common/services/util.service';
@@ -58,6 +62,7 @@ export default {
     return {
       accountToEdit: null,
       confirmPassword: '',
+      isLoadingItem: false,
       // systemRoles: ['user', 'producer', 'admin'],
       // allOrgs: []
     }
@@ -115,10 +120,31 @@ export default {
   },
   methods: {
     async getAccount() {
+      // If no ID, it's "Add Account" - initialize empty
+      if (!this.$route.params.id) {
+        this.accountToEdit = {
+          firstName: '',
+          lastName: '',
+          email: '',
+          mobile: '',
+          mobileData: {},
+          password: '',
+          roles: [],
+          organizations: []
+        }
+        if (this.organizationId) {
+          this.toggleOrg(this.organizationId);
+        }
+        return
+      }
+      
+      // Load existing account
+      this.isLoadingItem = true
       this.accountToEdit = await this.$store.dispatch({ type: 'account/loadItem', id: this.$route.params.id });
       if (this.organizationId && !this.accountToEdit._id) {
         this.toggleOrg(this.organizationId);
       }
+      this.isLoadingItem = false
     },
     async saveAccount() {
       if (!this.isAccountValid) return;
@@ -169,7 +195,8 @@ export default {
     }
   },
   components: {
-    FormInput
+    FormInput,
+    Loader
   }
 }
 </script>
@@ -178,11 +205,19 @@ export default {
 @import '@/assets/styles/global/index';
 .megaphon-app {
   .account-edit {
+    max-width: 600px;
+    min-width: 500px;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: em(30px);
     .simple-form {
       width: fit-content;
     }
-    max-width: 2000px;
-    padding: em(20px) 0;
+    @media (max-width: $small-screen-break) {
+      min-width: unset;
+      max-width: 95vw;
+      padding: em(20px);
+    }
     .form-input-checkbox {
       // flex-direction: row-reverse;
     }

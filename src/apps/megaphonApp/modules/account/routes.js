@@ -16,7 +16,8 @@ export const accountRoutes = [
       {
         name: 'AccountEdit',
         path: 'edit/:id?',
-        component: AccountEdit
+        component: AccountEdit,
+        meta: { isModal: true }
       },
       // {
       //   name: 'AccountDetails',
