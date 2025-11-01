@@ -146,8 +146,10 @@ export default {
           if (logo.includes('megaphonecs.s3.amazonaws.com')) {
             processedUrl = logo.replace('megaphonecs.s3.amazonaws.com', 'images.megaphon.co.il');
           }
-          // Ensure uploads/ prefix
-          if (processedUrl.includes('images.megaphon.co.il/') && !processedUrl.includes('images.megaphon.co.il/uploads/')) {
+          // Ensure uploads/ prefix (but not for /static/ paths)
+          if (processedUrl.includes('images.megaphon.co.il/') && 
+              !processedUrl.includes('images.megaphon.co.il/uploads/') && 
+              !processedUrl.includes('images.megaphon.co.il/static/')) {
             processedUrl = processedUrl.replace('images.megaphon.co.il/', 'images.megaphon.co.il/uploads/');
           }
           // Ensure https:// protocol
@@ -155,6 +157,10 @@ export default {
             processedUrl = `https://${processedUrl}`;
           }
           return processedUrl;
+        }
+        // If it's already a valid URL string, return it as-is
+        if (logo.startsWith('http://') || logo.startsWith('https://')) {
+          return logo;
         }
         return logo;
       }

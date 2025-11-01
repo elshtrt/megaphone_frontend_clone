@@ -24,8 +24,40 @@ export default {
       return this.$store.getters.rootOrg;
     },
     appLogo() {
-      // return this.org?.logo? fixFileSrcToThumbnail(this.org?.logo, this.org) : require('@/apps/megaphonApp/assets/images/Megaphon_logo_v.png');
-      return this.rootOrg?.logo? fixFileSrcToThumbnail(this.rootOrg?.logo, this.rootOrg) : this.$store.getters.envManagement?.logo || require('@/apps/megaphonApp/assets/images/Megaphon_logo_v.png');
+      // Check logoUrl first (string), then logo (object)
+      const logo = this.rootOrg?.logoUrl || this.rootOrg?.logo;
+      if (logo) {
+        // Handle direct URL strings (like organization logos)
+        if (typeof logo === 'string') {
+          // Process the URL to ensure uploads/ prefix and https:// protocol
+          if (logo.includes('megaphonecs.s3.amazonaws.com') || logo.includes('images.megaphon.co.il')) {
+            let processedUrl = logo;
+            // Convert S3 URLs to CloudFront URLs
+            if (logo.includes('megaphonecs.s3.amazonaws.com')) {
+              processedUrl = logo.replace('megaphonecs.s3.amazonaws.com', 'images.megaphon.co.il');
+            }
+            // Ensure uploads/ prefix (but not for /static/ paths)
+            if (processedUrl.includes('images.megaphon.co.il/') && 
+                !processedUrl.includes('images.megaphon.co.il/uploads/') && 
+                !processedUrl.includes('images.megaphon.co.il/static/')) {
+              processedUrl = processedUrl.replace('images.megaphon.co.il/', 'images.megaphon.co.il/uploads/');
+            }
+            // Ensure https:// protocol
+            if (!processedUrl.startsWith('http')) {
+              processedUrl = `https://${processedUrl}`;
+            }
+            return processedUrl;
+          }
+          // If it's already a valid URL string, return it as-is
+          if (logo.startsWith('http://') || logo.startsWith('https://')) {
+            return logo;
+          }
+          return logo;
+        }
+        // Handle file objects
+        return fixFileSrcToThumbnail(logo, this.rootOrg);
+      }
+      return this.$store.getters.envManagement?.logo || require('@/apps/megaphonApp/assets/images/Megaphon_logo_v.png');
     },
     org() {
       return appConfig.appOrganization || this.$store.getters['organization/selectedItem'];
