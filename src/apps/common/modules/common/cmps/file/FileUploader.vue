@@ -1,19 +1,28 @@
 <template>
   <div class="file-uploader-input flex align-start_ gap10">
-    <img v-if="viewAsImg" class="val-img" :title="valToShow?.name || valToShow?.title" :src="fileToShow" :alt="valToShow?.name || valToShow?.title || $t('clickToUploadFile')" @click="clickInput"/>
+    <div v-if="viewAsImg" class="img-container">
+      <img class="val-img" :title="valToShow?.name || valToShow?.title" :src="fileToShow" :alt="valToShow?.name || valToShow?.title || $t('clickToUploadFile')" @click="clickInput" @load="onImageLoad" @error="onImageError"/>
+      <div v-if="imageLoading" class="image-loader-overlay">
+        <MiniLoader/>
+      </div>
+    </div>
     <p class="p-like flex align-center" v-else-if="!fileToShow && !isLoading" @click="clickInput">{{$t('clickToUploadFile')}}</p>
     <p class="p-like flex align-center ltr text-end" v-else-if="isLoading" @click="clickInput">{{loadingMsg? loadingMsg : $t('loading') + '...'}}</p>
     <a class="p-like flex align-center" v-else target="_blanc" :href="fileToShow" :title="valToShow.name || valToShow.title">{{valToShow.name || valToShow.title}}</a>
-    <div class="flex column space-between height-all gap10" v-if="!isLoading">
+    <div class="buttons-container flex column space-between height-all gap10">
       <input type="file" ref="inputEl" hidden @change="uploadFile" :accept="accept"/>
-      <div v-if="fileToShow" class="text-ph"></div>
-      <button @click.prevent.stop="clickInput" class="btn big primary_">{{$t('chooseFile')}}</button>
-      <button v-if="fileToShow" @click.prevent.stop="clear" :title="$t('clear')" class="btn clear underline width-content danger_ round_">
-        <!-- <div v-html="svgs.x" class="svg-parrent"></div> -->
-        {{$t('clear')}}
-      </button>
+      <template v-if="!isLoading">
+        <div v-if="fileToShow" class="text-ph"></div>
+        <button @click.prevent.stop="clickInput" class="btn big primary_">{{$t('chooseFile')}}</button>
+        <button v-if="fileToShow" @click.prevent.stop="clear" :title="$t('clear')" class="btn clear underline width-content danger_ round_">
+          <!-- <div v-html="svgs.x" class="svg-parrent"></div> -->
+          {{$t('clear')}}
+        </button>
+      </template>
+      <div v-else class="loader-wrapper">
+        <MiniLoader/>
+      </div>
     </div>
-    <MiniLoader v-else/>
   </div>
 </template>
 
@@ -40,7 +49,8 @@ export default {
     return {
       isLoading: false,
       previewSrc: '',
-      loadingMsg: ''
+      loadingMsg: '',
+      imageLoading: false
     }
   },
   computed: {
@@ -54,8 +64,28 @@ export default {
       return getSvgs();
     }
   },
+  watch: {
+    previewSrc(newVal) {
+      // When previewSrc changes (after upload), mark image as loading
+      if (newVal && this.viewAsImg) {
+        this.imageLoading = true
+      }
+    },
+    fileToShow(newVal) {
+      // When fileToShow changes (value changed), mark image as loading
+      if (newVal && this.viewAsImg) {
+        this.imageLoading = true
+      }
+    }
+  },
   methods: {
     fixFileSrcToThumbnail,
+    onImageLoad() {
+      this.imageLoading = false
+    },
+    onImageError() {
+      this.imageLoading = false
+    },
     clickInput() {
       const { inputEl } = this.$refs;
       inputEl.click();
@@ -138,17 +168,21 @@ export default {
     async optimizePreviewSize(file, originalPreviewSrc) {
       try {
         // Get image dimensions asynchronously (non-blocking)
-        const dimensions = await this.getImageDimensions(file);
+        const dimensions = await this.getImageDimensions(file)
         
         // Calculate optimized size (10% of original, with smart minimum sizing)
-        const optimizedSize = this.calculatePreviewSize(dimensions.width, dimensions.height, 0.1);
+        const optimizedSize = this.calculatePreviewSize(dimensions.width, dimensions.height, 0.1)
         
         // Update previewSrc with CloudFront transformation parameters
-        const baseUrl = new URL(originalPreviewSrc).origin + '/uploads' + new URL(originalPreviewSrc).pathname;
-        this.previewSrc = `${baseUrl}?format=webp&width=${optimizedSize.width}&height=${optimizedSize.height}`;
+        const baseUrl = new URL(originalPreviewSrc).origin + '/uploads' + new URL(originalPreviewSrc).pathname
+        if (this.viewAsImg) this.imageLoading = true
+        this.previewSrc = `${baseUrl}?format=webp&width=${optimizedSize.width}&height=${optimizedSize.height}`
       } catch (error) {
-        console.warn('Failed to optimize preview size:', error);
-        // Keep the original previewSrc if optimization fails
+        console.warn('Failed to optimize preview size:', error)
+        // Set fallback previewSrc if optimization fails
+        const baseUrl = new URL(originalPreviewSrc).origin + '/uploads' + new URL(originalPreviewSrc).pathname
+        if (this.viewAsImg) this.imageLoading = true
+        this.previewSrc = `${baseUrl}?format=webp`
       }
     },
     async doUploadFile(file, uploadFolderName, parentData) {
@@ -165,14 +199,17 @@ export default {
           else this.loadingMsg = `${percents.toFixed(3)}%`;
         });
         
-        // Set initial previewSrc without size optimization
+        // Set previewSrc with optimization for images, or basic format for non-images
         if (uploadedRes.previewSrc) {
-          this.previewSrc = new URL(uploadedRes.previewSrc).origin + '/uploads' + new URL(uploadedRes.previewSrc).pathname + '?format=webp';
-        }
-        
-        // Asynchronously optimize preview size for images
-        if (uploadedRes.previewSrc && ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(type.toLowerCase())) {
-          this.optimizePreviewSize(file, uploadedRes.previewSrc);
+          const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(type.toLowerCase())
+          
+          if (isImage) {
+            // Wait for optimization to complete before setting previewSrc to avoid double fetch
+            await this.optimizePreviewSize(file, uploadedRes.previewSrc)
+          } else {
+            // For non-images, set basic previewSrc
+            this.previewSrc = new URL(uploadedRes.previewSrc).origin + '/uploads' + new URL(uploadedRes.previewSrc).pathname + '?format=webp'
+          }
         }
         
         this.loadingMsg = '';
@@ -196,7 +233,8 @@ export default {
     },
 
     clear() {
-      this.previewSrc = '';
+      this.previewSrc = ''
+      this.imageLoading = false
       this.$emit('input', this.onlySrc? '' : {});
     }
   }
@@ -206,6 +244,10 @@ export default {
 <style lang="scss">
 @import '@/assets/styles/global/index';
 .file-uploader-input {
+  .img-container {
+    position: relative;
+    display: inline-block;
+  }
   .val-img {
     width: em(160px);
     height: em(110px);
@@ -213,6 +255,33 @@ export default {
     border: em(1px) solid var(--clr-0);
 
     background-color: rgb(223, 223, 223);
+  }
+  .image-loader-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(255, 255, 255, 0.8);
+    z-index: 1;
+  }
+  .buttons-container {
+    min-width: em(110px);
+    flex-shrink: 0;
+  }
+  .loader-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: em(80px);
+    width: 100%;
+    .mini-loader {
+      width: em(50px);
+      height: em(50px);
+    }
   }
   button {
     min-width: em(110px);
