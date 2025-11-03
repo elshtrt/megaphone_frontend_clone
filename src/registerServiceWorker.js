@@ -37,65 +37,44 @@ function storeCacheBustEvent(eventData, shouldLog = true) {
 if ((process.env.NODE_ENV === 'production')) {
   register(`${process.env.BASE_URL}service-worker.js`, {
     ready () {
-      // Only log on first service worker activation, not on every refresh
-      try {
-        const history = JSON.parse(localStorage.getItem(CACHE_BUST_STORAGE_KEY) || '[]')
-        const hasRecentReady = history.find(event => 
-          event.type === 'Service Worker Ready' &&
-          new Date(event.timestamp) > new Date(Date.now() - 10000)
-        )
-        if (!hasRecentReady) {
-          console.log(
-            'App is being served from cache by a service worker.\n' +
-            'For more details, visit https://goo.gl/AFskqB'
-          )
-          storeCacheBustEvent({
-            type: 'Service Worker Ready',
-            message: 'Service worker is ready and serving cached content'
-          })
-        }
-      } catch (error) {
-        // Silent on error - don't spam logs
-      }
+      // Silent - don't log on every page load
+      // Only log when there's an actual update (handled in 'updated' callback)
     },
     registered (registration) {
-      // Only log and store registration event if it's a new registration (first time or after update)
+      // Only log on first registration, not on every page load
       try {
-        const history = JSON.parse(localStorage.getItem(CACHE_BUST_STORAGE_KEY) || '[]')
-        const recentRegistration = history.find(event => 
-          event.type === 'Service Worker Registered' && 
-          event.scope === registration.scope &&
-          // Only consider it recent if within last 5 seconds (likely same page load)
-          new Date(event.timestamp) > new Date(Date.now() - 5000)
-        )
-        
-        if (!recentRegistration) {
+        const hasEverRegistered = localStorage.getItem('sw_has_registered')
+        if (!hasEverRegistered) {
+          // First time registration - log it
           console.log('Service worker has been registered.')
-          console.log(`${CACHE_BUST_LOG_PREFIX} Service Worker registered at:`, registration.scope)
+          localStorage.setItem('sw_has_registered', 'true')
           storeCacheBustEvent({
             type: 'Service Worker Registered',
             scope: registration.scope,
             message: 'Service worker registered successfully'
-          })
+          }, false) // Don't log the storage message
         }
+        // Silent on subsequent registrations - this happens on every page load
       } catch (error) {
-        // Fallback: log and store it anyway if we can't check
-        console.log('Service worker has been registered.')
-        console.log(`${CACHE_BUST_LOG_PREFIX} Service Worker registered at:`, registration.scope)
-        storeCacheBustEvent({
-          type: 'Service Worker Registered',
-          scope: registration.scope,
-          message: 'Service worker registered successfully'
-        })
+        // Silent on error
       }
     },
     cached () {
-      console.log('Content has been cached for offline use.')
-      console.log(`${CACHE_BUST_LOG_PREFIX} Initial cache created with hashed assets`)
-      storeCacheBustEvent({
-        type: 'Initial Cache Created',
-        message: 'Initial service worker cache created'
-      })
+      // Only log on first cache creation, not on every refresh
+      try {
+        const hasCachedBefore = localStorage.getItem('sw_has_cached')
+        if (!hasCachedBefore) {
+          console.log('Content has been cached for offline use.')
+          localStorage.setItem('sw_has_cached', 'true')
+          storeCacheBustEvent({
+            type: 'Initial Cache Created',
+            message: 'Initial service worker cache created'
+          }, false) // Don't log the storage message
+        }
+        // Silent on subsequent caches
+      } catch (error) {
+        // Silent on error
+      }
     },
     updatefound (registration) {
       console.log(`${CACHE_BUST_LOG_PREFIX} ⚠️ NEW DEPLOYMENT DETECTED! New service worker downloading...`)
@@ -104,7 +83,7 @@ if ((process.env.NODE_ENV === 'production')) {
       storeCacheBustEvent({
         type: 'New Deployment Detected',
         message: 'Service worker detected new deployment, downloading updates'
-      })
+      }, false) // Don't log the storage message
     },
     updated (registration) {
       console.log(`${CACHE_BUST_LOG_PREFIX} ✅ NEW VERSION READY! Cache busting in progress...`)
@@ -119,7 +98,7 @@ if ((process.env.NODE_ENV === 'production')) {
       storeCacheBustEvent({
         type: 'Cache Bust Triggered',
         message: 'New version ready, cache busting and page reload initiated'
-      })
+      }, false) // Don't log the storage message
       
       // from gpt::
       registration.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -150,7 +129,7 @@ if ((process.env.NODE_ENV === 'production')) {
           cacheStats: event.data.cacheStats || {},
           totalCachesFound: event.data.totalCachesFound || 0,
           message: `Service worker completed cache cleanup: ${event.data.cachesDeleted?.length || 0} old cache(s) deleted`
-        })
+        }, false) // Don't log the storage message
       }
     })
   }
@@ -198,7 +177,7 @@ if ((process.env.NODE_ENV === 'production')) {
             fullAssetHashes: assetHashes,
             hasServiceWorker: !!('serviceWorker' in navigator && navigator.serviceWorker.controller),
             message: `Loaded ${hashedAssets.length} hashed assets after page load`
-          })
+          }, false) // Don't log the storage message
         }
         // Silent if hashes haven't changed - no logs on normal refresh
       } catch (error) {
@@ -220,7 +199,7 @@ if ((process.env.NODE_ENV === 'production')) {
               fullAssetHashes: assetHashes,
               hasServiceWorker: !!('serviceWorker' in navigator && navigator.serviceWorker.controller),
               message: `Loaded ${hashedAssets.length} hashed assets after page load`
-            })
+            }, false) // Don't log the storage message
           }
           // Silent if we've seen assets before - no logs on normal refresh
         } catch (fallbackError) {
@@ -229,22 +208,6 @@ if ((process.env.NODE_ENV === 'production')) {
       }
     }
     
-    // Only show tip message on first load or when deployment detected
-    try {
-      const history = JSON.parse(localStorage.getItem(CACHE_BUST_STORAGE_KEY) || '[]')
-      const recentDeployment = history.find(event => 
-        (event.type === 'New Deployment Detected' || event.type === 'Assets Loaded') &&
-        new Date(event.timestamp) > new Date(Date.now() - 30000) // Within last 30 seconds
-      )
-      
-      if (recentDeployment || history.length === 0) {
-        setTimeout(() => {
-          console.log(`\n${CACHE_BUST_LOG_PREFIX} 💡 Tip: Check localStorage key '${CACHE_BUST_STORAGE_KEY}' for cache bust history`)
-          console.log(`${CACHE_BUST_LOG_PREFIX} 💡 Access via: Application → Local Storage → '${CACHE_BUST_STORAGE_KEY}'`)
-        }, 2000)
-      }
-    } catch (error) {
-      // Silent on error
-    }
+    // Silent - no tip messages on every page load
   })
 }

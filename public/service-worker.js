@@ -64,77 +64,73 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', async (event) => {
-  console.log(`${CACHE_BUST_LOG_PREFIX} ⚡ SERVICE WORKER ACTIVATING - Starting cache cleanup...`);
+  console.log(`${CACHE_BUST_LOG_PREFIX} ⚡ SERVICE WORKER ACTIVATING - Checking version...`);
   
   event.waitUntil(
     (async () => {
-      const cacheNames = await caches.keys();
-      console.log(`${CACHE_BUST_LOG_PREFIX} Found ${cacheNames.length} existing cache(s):`, cacheNames);
-      
-      // Valid cache names to keep
-      const validCacheNames = ['static-resources', 'api-cache'];
-      // Workbox precache cache format: workbox-precache-v2-<scope>
-      // We should keep the current precache cache - Workbox manages it automatically
-      const precacheCachePattern = /^workbox-precache-v2-/;
-      
-      // Filter caches to delete (exclude valid caches and current precache)
-      const cachesToDelete = cacheNames.filter(cacheName => {
-        // Keep all precache caches (Workbox will manage old ones)
-        if (precacheCachePattern.test(cacheName)) {
-          return false;
+      try {
+        // Fetch current version file
+        const versionResponse = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!versionResponse.ok) {
+          console.warn(`${CACHE_BUST_LOG_PREFIX} ⚠️ Could not fetch version.json`);
+          await self.clients.claim();
+          return;
         }
-        // Keep valid cache names
-        if (validCacheNames.includes(cacheName)) {
-          return false;
+        
+        const { version: newVersion } = await versionResponse.json();
+        
+        // Get stored version from cache
+        const versionCache = await caches.open('version-cache');
+        const cachedVersionResponse = await versionCache.match('/version.json');
+        const oldVersion = cachedVersionResponse 
+          ? (await cachedVersionResponse.json()).version 
+          : null;
+        
+        // If version changed, CLEAR EVERYTHING
+        if (oldVersion && oldVersion !== newVersion) {
+          console.log(`${CACHE_BUST_LOG_PREFIX} 🔄 VERSION CHANGED! Old: ${oldVersion}, New: ${newVersion}`);
+          console.log(`${CACHE_BUST_LOG_PREFIX} 🗑️ Clearing ALL caches...`);
+          
+          // Delete ALL caches
+          const cacheNames = await caches.keys();
+          await Promise.all(cacheNames.map(name => caches.delete(name)));
+          
+          console.log(`${CACHE_BUST_LOG_PREFIX} ✅ All caches cleared!`);
+          
+          // Reload all clients
+          const clients = await self.clients.matchAll({ includeUncontrolled: true });
+          clients.forEach(client => {
+            client.postMessage({ type: 'FORCE_RELOAD' });
+            setTimeout(() => client.navigate(client.url), 100);
+          });
+        } else {
+          console.log(`${CACHE_BUST_LOG_PREFIX} ✅ Version unchanged (${newVersion}), keeping caches`);
+          
+          // Clean up old caches but keep current ones
+          const cacheNames = await caches.keys();
+          const precachePattern = /^workbox-precache-v2-/;
+          const validCaches = ['version-cache', 'static-resources', 'api-cache'];
+          
+          const cachesToDelete = cacheNames.filter(name => 
+            !precachePattern.test(name) && !validCaches.includes(name)
+          );
+          
+          if (cachesToDelete.length > 0) {
+            await Promise.all(cachesToDelete.map(name => caches.delete(name)));
+            console.log(`${CACHE_BUST_LOG_PREFIX} 🗑️ Deleted ${cachesToDelete.length} old cache(s)`);
+          }
         }
-        // Delete everything else (old/obsolete caches)
-        return true;
-      });
-      
-      if (cachesToDelete.length > 0) {
-        console.log(`${CACHE_BUST_LOG_PREFIX} 🗑️ Deleting ${cachesToDelete.length} old cache(s):`, cachesToDelete);
         
-        await Promise.all(
-          cachesToDelete.map(cacheName => {
-            console.log(`${CACHE_BUST_LOG_PREFIX}   - Deleting: ${cacheName}`);
-            return caches.delete(cacheName);
-          })
-        );
+        // Store new version
+        await versionCache.put('/version.json', new Response(JSON.stringify({ version: newVersion })));
         
-        console.log(`${CACHE_BUST_LOG_PREFIX} ✅ Old caches deleted successfully`);
-      } else {
-        console.log(`${CACHE_BUST_LOG_PREFIX} ℹ️ No old caches to delete`);
+      } catch (error) {
+        console.error(`${CACHE_BUST_LOG_PREFIX} ❌ Version check failed:`, error);
       }
       
-      // Clear valid caches that might have old hashed assets
-      const cacheStats = {};
-      for (const cacheName of validCacheNames) {
-        const cache = await caches.open(cacheName);
-        const keys = await cache.keys();
-        if (keys.length > 0) {
-          console.log(`${CACHE_BUST_LOG_PREFIX} Clearing ${cacheName}: ${keys.length} cached items`);
-          cacheStats[cacheName] = keys.length;
-          // Note: We're keeping the cache structure but old hashed files won't match new hashes
-        }
-      }
-      
-      console.log(`${CACHE_BUST_LOG_PREFIX} 🎉 Cache cleanup completed - New version active!`);
-      
-      // Claim clients immediately
+      // Claim clients
       await self.clients.claim();
-      console.log(`${CACHE_BUST_LOG_PREFIX} 👥 All clients claimed - serving fresh content`);
-      
-      // Notify all clients about cache cleanup (so they can store it in localStorage)
-      const clients = await self.clients.matchAll({ includeUncontrolled: true });
-      clients.forEach(client => {
-        client.postMessage({
-          type: 'CACHE_BUST_COMPLETE',
-          timestamp: new Date().toISOString(),
-          cachesDeleted: cachesToDelete,
-          cacheStats: cacheStats,
-          totalCachesFound: cacheNames.length
-        });
-      });
+      console.log(`${CACHE_BUST_LOG_PREFIX} 👥 Service worker active`);
     })()
   );
 });
