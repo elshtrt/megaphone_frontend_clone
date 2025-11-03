@@ -90,7 +90,7 @@ export default {
     }
 
     &.modal-style {
-      padding: em(20px);
+      padding: em(35px);
       border-radius: em(5px);
       box-shadow: $light-shadow;
       // background-color: #fff;
@@ -117,7 +117,7 @@ export default {
       }
       // Make modal content (slot) scrollable - exclude close button
       > *:not(.close-btn) {
-        overflow-y: hidden;
+        overflow-y: auto;
         overflow-x: hidden;
         flex: 1;
         min-height: 0;
