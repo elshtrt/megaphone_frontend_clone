@@ -241,7 +241,20 @@ export default {
         case 'FILE':
         case 'VIDEO':
           this.cmpName = 'FileUploader';
-          this.propsToPass = { accept: this.dataField.filter || (type === 'VIDEO' ? 'video/*' : ''), ...propsToPass, uploadFolderName: this.organization._id, parentData: {col: 'release', _id: this.release._id}, onupload: file => _appendNewFile(file), rootItem: this.release };
+          // Check for accept in: filter, or propsToPass.accept (which already includes props.accept from line 193)
+          // Also check if field title or parent context suggests it's a video field
+          const acceptFromFilter = this.dataField.filter && this.dataField.filter.trim() ? this.dataField.filter : null;
+          
+          // Check if this is a video field by title or parent context
+          const fieldTitle = (this.dataField.title || '').toLowerCase();
+          const isVideoField = type === 'VIDEO' || 
+                               fieldTitle.includes('video') || 
+                               fieldTitle === 'video' ||
+                               this.basePath?.toLowerCase().includes('video');
+          
+          const acceptValue = acceptFromFilter || propsToPass.accept || (isVideoField ? 'video/*' : '');
+          // Put accept AFTER propsToPass spread to ensure it takes precedence
+          this.propsToPass = { ...propsToPass, accept: acceptValue, uploadFolderName: this.organization._id, parentData: {col: 'release', _id: this.release._id}, onupload: file => _appendNewFile(file), rootItem: this.release };
           break;
         case 'IMAGE':
           this.cmpName = 'ImageCrop';

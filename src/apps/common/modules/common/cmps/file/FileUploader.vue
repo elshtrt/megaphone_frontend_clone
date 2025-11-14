@@ -37,7 +37,10 @@ export default {
   name: 'FileUploader',
   props: {
     value: [Object, String], // { src, title },
-    accept: [String],
+    accept: {
+      type: String,
+      default: ''
+    },
     viewAsImg: [Boolean],
     onlySrc: [Boolean],
     uploadFolderName: [String],
@@ -55,7 +58,12 @@ export default {
   },
   computed: {
     fileToShow() {
-      return this.previewSrc || (this.valToShow? fixFileSrcToThumbnail(this.valToShow, this.rootItem) : '');
+      const fileSrc = this.previewSrc || (this.valToShow? fixFileSrcToThumbnail(this.valToShow, this.rootItem) : '');
+      // If viewAsImg is true and there's no file, show placeholder (like ImageCrop does)
+      if (this.viewAsImg && !fileSrc) {
+        return require('@/apps/megaphonApp/assets/images/upload_placeholder.svg');
+      }
+      return fileSrc;
     },
     valToShow() {
       return this.onlySrc ? { src: this.value, title: Utils.cropText(this.value, 30) } : this.value;
@@ -93,6 +101,94 @@ export default {
     getFileFromInput(inputEl) {
       const file = inputEl.files[0];
       return file;
+    },
+    validateImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(true); // Valid image
+        };
+        
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Not a valid image file'));
+        };
+        
+        img.src = url;
+      });
+    },
+    validateVideoFile(file) {
+      return new Promise((resolve, reject) => {
+        const video = document.createElement('video');
+        const url = URL.createObjectURL(file);
+        
+        video.onloadedmetadata = () => {
+          URL.revokeObjectURL(url);
+          resolve(true); // Valid video
+        };
+        
+        video.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Not a valid video file'));
+        };
+        
+        video.src = url;
+      });
+    },
+    validateFileType(file) {
+      // Get file extension
+      const fileName = file.name.toLowerCase();
+      const lastDotIdx = fileName.lastIndexOf('.');
+      const extension = lastDotIdx !== -1 ? fileName.substring(lastDotIdx + 1) : '';
+      
+      // Get accept prop value
+      const accept = (this.accept || '').toLowerCase();
+      
+      // Dangerous file extensions that should never be allowed
+      const dangerousExtensions = ['exe', 'bat', 'cmd', 'com', 'pif', 'scr', 'vbs', 'js', 'jar', 'app', 'deb', 'pkg', 'dmg', 'msi'];
+      if (dangerousExtensions.includes(extension)) {
+        return Promise.reject(new Error('This file type is not allowed for security reasons'));
+      }
+      
+      // If accept is empty or '*', only block dangerous files (already done above)
+      if (!accept || accept === '*') {
+        return Promise.resolve(true);
+      }
+      
+      // Check if accept contains image types
+      if (accept.includes('image/')) {
+        const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'];
+        if (!imageExtensions.includes(extension)) {
+          return Promise.reject(new Error('Please select an image file'));
+        }
+        // Validate it's actually an image
+        return this.validateImageFile(file);
+      }
+      
+      // Check if accept contains video types
+      if (accept.includes('video/')) {
+        const videoExtensions = ['mp4', 'webm', 'ogg', 'mov', 'avi', 'mkv', 'm4v'];
+        if (!videoExtensions.includes(extension)) {
+          return Promise.reject(new Error('Please select a video file'));
+        }
+        // Validate it's actually a video
+        return this.validateVideoFile(file);
+      }
+      
+      // Check if accept contains specific extensions (e.g., ".xlsx, .xls, .csv")
+      if (accept.includes('.')) {
+        const acceptedExtensions = accept.split(',').map(ext => ext.trim().replace(/^\./, '').toLowerCase());
+        if (!acceptedExtensions.includes(extension)) {
+          return Promise.reject(new Error(`Please select a file with one of these extensions: ${acceptedExtensions.join(', ')}`));
+        }
+        return Promise.resolve(true); // Extension matches, assume valid
+      }
+      
+      // Default: allow if not dangerous
+      return Promise.resolve(true);
     },
     getImageDimensions(file) {
       return new Promise((resolve, reject) => {
@@ -167,6 +263,14 @@ export default {
     },
     async optimizePreviewSize(file, originalPreviewSrc) {
       try {
+        const urlObj = new URL(originalPreviewSrc)
+        // Only add Lambda parameters for images.megaphon.co.il (which has Lambda@Edge for image optimization)
+        // For other domains (like hot-stream.megaphon.co.il), use the URL as-is
+        if (urlObj.origin !== 'https://images.megaphon.co.il') {
+          this.previewSrc = originalPreviewSrc
+          return
+        }
+        
         // Get image dimensions asynchronously (non-blocking)
         const dimensions = await this.getImageDimensions(file)
         
@@ -174,13 +278,27 @@ export default {
         const optimizedSize = this.calculatePreviewSize(dimensions.width, dimensions.height, 0.1)
         
         // Update previewSrc with CloudFront transformation parameters
-        const baseUrl = new URL(originalPreviewSrc).origin + '/uploads' + new URL(originalPreviewSrc).pathname
+        // Don't add /uploads if pathname already starts with /uploads
+        const pathname = urlObj.pathname.startsWith('/uploads/') 
+          ? urlObj.pathname 
+          : `/uploads${urlObj.pathname}`
+        const baseUrl = urlObj.origin + pathname
         if (this.viewAsImg) this.imageLoading = true
         this.previewSrc = `${baseUrl}?format=webp&width=${optimizedSize.width}&height=${optimizedSize.height}`
       } catch (error) {
         console.warn('Failed to optimize preview size:', error)
         // Set fallback previewSrc if optimization fails
-        const baseUrl = new URL(originalPreviewSrc).origin + '/uploads' + new URL(originalPreviewSrc).pathname
+        const urlObj = new URL(originalPreviewSrc)
+        // Only add Lambda parameters for images.megaphon.co.il
+        if (urlObj.origin !== 'https://images.megaphon.co.il') {
+          this.previewSrc = originalPreviewSrc
+          return
+        }
+        // Don't add /uploads if pathname already starts with /uploads
+        const pathname = urlObj.pathname.startsWith('/uploads/') 
+          ? urlObj.pathname 
+          : `/uploads${urlObj.pathname}`
+        const baseUrl = urlObj.origin + pathname
         if (this.viewAsImg) this.imageLoading = true
         this.previewSrc = `${baseUrl}?format=webp`
       }
@@ -208,7 +326,18 @@ export default {
             await this.optimizePreviewSize(file, uploadedRes.previewSrc)
           } else {
             // For non-images, set basic previewSrc
-            this.previewSrc = new URL(uploadedRes.previewSrc).origin + '/uploads' + new URL(uploadedRes.previewSrc).pathname + '?format=webp'
+            const urlObj = new URL(uploadedRes.previewSrc)
+            // Only add Lambda parameters for images.megaphon.co.il (which has Lambda@Edge for image optimization)
+            // For other domains (like hot-stream.megaphon.co.il), use the URL as-is
+            if (urlObj.origin !== 'https://images.megaphon.co.il') {
+              this.previewSrc = uploadedRes.previewSrc
+            } else {
+              // Don't add /uploads if pathname already starts with /uploads
+              const pathname = urlObj.pathname.startsWith('/uploads/') 
+                ? urlObj.pathname 
+                : `/uploads${urlObj.pathname}`
+              this.previewSrc = urlObj.origin + pathname + '?format=webp'
+            }
           }
         }
         
@@ -227,6 +356,20 @@ export default {
     async uploadFile() {
       const file = this.getFileFromInput(this.$refs.inputEl);
       if (!file) return;
+      
+      // Validate file type before uploading
+      try {
+        await this.validateFileType(file);
+      } catch (error) {
+        alertService.toast({
+          type: 'danger',
+          msg: error.message || this.$t('invalidFileError') || 'Invalid file type'
+        });
+        // Clear the input so user can try again
+        this.$refs.inputEl.value = '';
+        return;
+      }
+      
       const newVal = await this.doUploadFile(file, this.uploadFolderName, this.parentData);
       if (this.onupload) this.onupload(this.onlySrc? newVal.src : newVal);
       this.$emit('input', this.onlySrc? newVal.src : newVal);
