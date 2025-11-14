@@ -153,3 +153,7 @@ export function getVideoEncryptionKey(token) {
   return httpService.get(`${ENDPOINT}/encryption-key`, { });
 }
 
+export function getFreshFileUrl(fileId, organizationId) {
+  return httpService.get(`${ENDPOINT}/url/${organizationId}/${fileId}`);
+}
+

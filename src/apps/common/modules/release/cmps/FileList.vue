@@ -19,7 +19,7 @@
         <iframe
           v-else-if="cmpType === 'iframe'"
           class="video-file-preview"
-          :src="extractFileSrc({src: fixFileSrcToThumbnail(file, rootItem) || file?.src})" controls
+          :src="extractFileSrc({src: getFileSrc(file) || file?.src})" controls
         />
         <template v-else-if="cmpType === 'video'">
           <VideoTag
@@ -34,10 +34,10 @@
         <FullScreenToggler v-else-if="cmpType === 'img'" class="width-content height-content">
           <img
             class="img-file-preview content"
-            :src="fixFileSrcToThumbnail(file, rootItem)" :alt="file.title"
+            :src="getFileSrc(file)" :alt="file.title"
           />
           <div class="img-actions flex align-center gap10">
-            <button class="btn download-btn hover-pop" @click="downloadImg(fixFileSrcToThumbnail(file, rootItem), file.title)"><span>{{$t('download')}}</span></button>
+            <button class="btn download-btn hover-pop" @click="downloadImg(getFileSrc(file), file.title)"><span>{{$t('download')}}</span></button>
           </div>
         </FullScreenToggler>
         <a
@@ -51,7 +51,7 @@
           v-else-if="cmpType === 'file'"
           class="link-file-preview"
           target="_blank" 
-          :to="{name: 'FileViewer', query: {file: fixFileSrcToThumbnail(file, rootItem) } }"
+          :to="{name: 'FileViewer', query: {file: getFileSrc(file) } }"
         >{{file.title}}</router-link>
 
       </div>
@@ -63,7 +63,7 @@
 <script>
 import FullScreenToggler from '../../common/cmps/FullScreenToggler.vue';
 import PaginationBtns from '../../common/cmps/ItemSearchList/PaginationBtns.vue';
-import { fixFileSrcToThumbnail, fixVideoSrcToThumbnail, getFileError, getFileItemFromRootItem } from '../../common/services/file.service';
+import { fixFileSrcToThumbnail, fixVideoSrcToThumbnail, getFileError, getFileItemFromRootItem, getFreshFileUrl } from '../../common/services/file.service';
 import { Utils } from '../../common/services/util.service';
 import VideoTag from './VideoTag.vue';
 // import { extractFileSrc } from './file.service'; 
@@ -97,6 +97,55 @@ export default {
         if (Utils.youtubeService.isYoutubeVid(src)) src = Utils.youtubeService.embedUtubeUrl(src);
       }
       return src;
+    },
+    getFileSrc(file) {
+      // Check if we have a regenerated URL for this file
+      if (this.regeneratedUrls[file.fileId || file._id]) {
+        return this.regeneratedUrls[file.fileId || file._id];
+      }
+      // Otherwise use the cached URL
+      return fixFileSrcToThumbnail(file, this.rootItem);
+    },
+    async regenerateUrlIfNeeded(file) {
+      // Only regenerate for hot-stream (private bucket) files
+      const currentUrl = fixFileSrcToThumbnail(file, this.rootItem);
+      if (!currentUrl || !file.fileId || !this.organizationId) return;
+      
+      // Check if URL is from hot-stream.megaphon.co.il (private bucket)
+      if (!currentUrl.includes('hot-stream.megaphon.co.il')) return;
+      
+      // Check if URL has expired (has Expires parameter that's in the past)
+      try {
+        const urlObj = new URL(currentUrl);
+        const expiresParam = urlObj.searchParams.get('Expires');
+        if (expiresParam) {
+          const expiresTime = parseInt(expiresParam, 10) * 1000; // Convert to milliseconds
+          const now = Date.now();
+          // If expired or will expire in less than 2 seconds, regenerate
+          if (expiresTime <= now + 2000) {
+            try {
+              const response = await getFreshFileUrl(file.fileId, this.organizationId);
+              if (response.url) {
+                this.$set(this.regeneratedUrls, file.fileId || file._id, response.url);
+              }
+            } catch (err) {
+              console.warn('Failed to regenerate file URL:', err);
+            }
+          }
+        } else {
+          // No Expires parameter - might be expired, regenerate anyway
+          try {
+            const response = await getFreshFileUrl(file.fileId, this.organizationId);
+            if (response.url) {
+              this.$set(this.regeneratedUrls, file.fileId || file._id, response.url);
+            }
+          } catch (err) {
+            console.warn('Failed to regenerate file URL:', err);
+          }
+        }
+      } catch (err) {
+        // URL parsing failed, skip regeneration
+      }
     }
   },
   data() {
@@ -104,7 +153,16 @@ export default {
       paginationData: {
         page: 0,
         limit: 1,
-      }
+      },
+      regeneratedUrls: {} // Cache of regenerated URLs: { fileId: freshUrl }
+    }
+  },
+  mounted() {
+    // Regenerate URLs for all files when component mounts
+    if (this.cmpType === 'img') {
+      this.files.forEach(file => {
+        this.regenerateUrlIfNeeded(file);
+      });
     }
   },
   computed: {

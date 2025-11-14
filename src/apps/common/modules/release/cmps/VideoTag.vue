@@ -97,8 +97,8 @@ export default {
     },
     destroy() {
       this.hls?.destroy();
-      this.SessionService.destroy();
-      this.WatermarkService.destroy();
+      this.SessionService?.destroy();
+      this.WatermarkService?.destroy();
     },
 
 
