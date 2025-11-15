@@ -114,6 +114,12 @@ export default {
 .second-factor-auth-modal {
   .modal {
     width: em(400px);
+    max-height: none !important;
+    min-height: fit-content;
+    overflow: visible !important;
+    > *:not(.close-btn) {
+      overflow: visible !important;
+    }
   }
   .method-input {
     flex-direction: column;

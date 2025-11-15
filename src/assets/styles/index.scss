@@ -23,7 +23,15 @@ h1, h2, h3, h4, h5, h6 {
 
 .A-Alert {
   direction: rtl;
+  &.alert-fixed .alert-screen,
+  &.alert-absolute .alert-screen,
+  .alert-screen {
+    z-index: 10001 !important;
+  }
+  &.alert-fixed .alert-modal,
+  &.alert-absolute .alert-modal,
   .alert-modal {
+    z-index: 10002 !important;
     font-family: Rubik-local,Rubik,sans-serif !important;
     border: unset !important;
     border-radius: em(8px) !important;
