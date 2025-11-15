@@ -31,32 +31,48 @@ export default {
 <style lang="scss">
 @import '@/assets/styles/global/index';
 .modal-container {
-  position: absolute;
-  z-index: 30;
-  height: 100%;
-  width: 100%;
-  top: 0;
-  inset-inline-end: 0;
+  --clr-0: #000;
+  --clr-1: #fff;
+  position: fixed !important;
+  z-index: 9999 !important;
+  height: 100vh !important;
+  width: 100vw !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
   .blure {
-    position: absolute;
-    z-index: 30;
-    top: 0;
-    inset-inline-start: 0;
-    width: 100%;
-    height: 100%;
+    position: fixed !important;
+    z-index: 9999 !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
     // background-color: $blure-clr;
-    background-color: rgba(0, 0, 0, 0.3);
+    background-color: rgba(0, 0, 0, 0.5) !important;
+    backdrop-filter: blur(2px);
   }
   .modal {
-    position: absolute;
-    z-index: 30;
+    position: fixed;
+    z-index: 10000;
     top: 50%;
-    inset-inline-end: 50%;
+    left: 50%;
     width: fit-content;
     height: fit-content;
     max-width: 95vw;
     max-height: 90vh;
     transform: translate(-50%, -50%);
+    [dir="rtl"] & {
+      left: auto;
+      right: 50%;
+      transform: translate(50%, -50%);
+    }
 
     overflow: hidden;
 
@@ -95,8 +111,8 @@ export default {
       box-shadow: $light-shadow;
       // background-color: #fff;
       // color: black;
-      background-color: var(--clr-1);
-      color: var(--clr-0);
+      background-color: var(--clr-1, #fff) !important;
+      color: var(--clr-0, #000) !important;
       display: flex;
       flex-direction: column;
       .input, input, select {
