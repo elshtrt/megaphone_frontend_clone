@@ -32,12 +32,20 @@
           <p v-if="file.description" v-html="file.description"></p>
         </template>
         <FullScreenToggler v-else-if="cmpType === 'img'" class="width-content height-content">
+          <div v-if="!getFileSrc(file) || !imageLoaded[file.fileId || file._id]" class="img-loader flex align-center justify-center">
+            <div class="loader"></div>
+          </div>
           <img
+            v-if="getFileSrc(file)"
+            v-show="imageLoaded[file.fileId || file._id]"
             class="img-file-preview content"
-            :src="getFileSrc(file)" :alt="file.title"
+            :src="getFileSrc(file)" 
+            :alt="file.title"
+            @load="onImageLoad(file)"
+            @error="onImageError(file)"
           />
           <div class="img-actions flex align-center gap10">
-            <button class="btn download-btn hover-pop" @click="downloadImg(getFileSrc(file), file.title)"><span>{{$t('download')}}</span></button>
+            <button class="btn download-btn hover-pop" @click="handleDownload(file)"><span>{{$t('download')}}</span></button>
           </div>
         </FullScreenToggler>
         <a
@@ -99,12 +107,100 @@ export default {
       return src;
     },
     getFileSrc(file) {
-      // Check if we have a regenerated URL for this file
+      // Check if we have a regenerated URL for this file (use it first)
       if (this.regeneratedUrls[file.fileId || file._id]) {
         return this.regeneratedUrls[file.fileId || file._id];
       }
+      
+      // For hot-stream images, check if URL is expired
+      if (this.cmpType === 'img') {
+        const currentUrl = fixFileSrcToThumbnail(file, this.rootItem);
+        if (currentUrl && currentUrl.includes('hot-stream.megaphon.co.il')) {
+          try {
+            const urlObj = new URL(currentUrl);
+            const expiresParam = urlObj.searchParams.get('Expires');
+            if (expiresParam) {
+              const expiresTime = parseInt(expiresParam, 10) * 1000;
+              const now = Date.now();
+              // If expired or will expire in less than 2 seconds, trigger regeneration
+              if (expiresTime <= now + 2000) {
+                // Trigger regeneration in background
+                this.regenerateUrlIfNeeded(file);
+                // Return null to show loader until new URL is ready
+                return null;
+              }
+            } else {
+              // No Expires parameter - might be expired, regenerate
+              this.regenerateUrlIfNeeded(file);
+              // Return null to show loader until new URL is ready
+              return null;
+            }
+          } catch (err) {
+            // URL parsing failed, continue with current URL
+          }
+        }
+      }
+      
       // Otherwise use the cached URL
       return fixFileSrcToThumbnail(file, this.rootItem);
+    },
+    async handleDownload(file) {
+      // For hot-stream files, always regenerate URL before downloading
+      const currentUrl = fixFileSrcToThumbnail(file, this.rootItem);
+      if (currentUrl && currentUrl.includes('hot-stream.megaphon.co.il') && file.fileId && this.organizationId) {
+        try {
+          const response = await getFreshFileUrl(file.fileId, this.organizationId);
+          if (response.url) {
+            // Use the fresh URL for download
+            this.downloadFile(response.url, file.title);
+            return;
+          }
+        } catch (err) {
+          // Failed to regenerate, continue with current URL
+        }
+      }
+      
+      // For non-hot-stream files or if regeneration failed, use current URL
+      const urlToDownload = this.getFileSrc(file) || currentUrl;
+      this.downloadFile(urlToDownload, file.title);
+    },
+    downloadFile(url, fileName) {
+      // Extract filename from URL if needed
+      let finalFileName = fileName || 'download';
+      
+      // Remove .dropboxignore extension if present
+      if (finalFileName.endsWith('.dropboxignore')) {
+        finalFileName = finalFileName.replace(/\.dropboxignore$/, '');
+      }
+      
+      // If filename doesn't have extension, try to extract from URL
+      if (!finalFileName.includes('.')) {
+        try {
+          const urlObj = new URL(url);
+          const pathname = urlObj.pathname;
+          const lastSlash = pathname.lastIndexOf('/');
+          const lastDot = pathname.lastIndexOf('.');
+          if (lastDot > lastSlash && lastDot > -1) {
+            const extension = pathname.substring(lastDot);
+            finalFileName = finalFileName + extension;
+          }
+        } catch (err) {
+          // Could not extract extension from URL
+        }
+      }
+      
+      // Use Utils.downloadImg to download
+      Utils.downloadImg(url, finalFileName);
+    },
+    onImageLoad(file) {
+      // Mark image as loaded
+      this.$set(this.imageLoaded, file.fileId || file._id, true);
+    },
+    onImageError(file) {
+      // If image fails to load, try to regenerate URL
+      this.regenerateUrlIfNeeded(file);
+      // Force component update to retry with new URL
+      this.$forceUpdate();
     },
     async regenerateUrlIfNeeded(file) {
       // Only regenerate for hot-stream (private bucket) files
@@ -127,9 +223,11 @@ export default {
               const response = await getFreshFileUrl(file.fileId, this.organizationId);
               if (response.url) {
                 this.$set(this.regeneratedUrls, file.fileId || file._id, response.url);
+                // Force component update so image can use new URL
+                this.$forceUpdate();
               }
             } catch (err) {
-              console.warn('Failed to regenerate file URL:', err);
+              // Failed to regenerate file URL
             }
           }
         } else {
@@ -138,6 +236,8 @@ export default {
             const response = await getFreshFileUrl(file.fileId, this.organizationId);
             if (response.url) {
               this.$set(this.regeneratedUrls, file.fileId || file._id, response.url);
+              // Force component update so image can use new URL
+              this.$forceUpdate();
             }
           } catch (err) {
             console.warn('Failed to regenerate file URL:', err);
@@ -154,14 +254,19 @@ export default {
         page: 0,
         limit: 1,
       },
-      regeneratedUrls: {} // Cache of regenerated URLs: { fileId: freshUrl }
+      regeneratedUrls: {}, // Cache of regenerated URLs: { fileId: freshUrl }
+      imageLoaded: {} // Track which images have loaded: { fileId: true/false }
     }
   },
   mounted() {
-    // Regenerate URLs for all files when component mounts
+    // Regenerate URLs for all hot-stream images when component mounts
     if (this.cmpType === 'img') {
-      this.files.forEach(file => {
-        this.regenerateUrlIfNeeded(file);
+      this.files.forEach(async (file) => {
+        const currentUrl = fixFileSrcToThumbnail(file, this.rootItem);
+        if (currentUrl && currentUrl.includes('hot-stream.megaphon.co.il')) {
+          // Pre-regenerate URL for hot-stream images
+          await this.regenerateUrlIfNeeded(file);
+        }
       });
     }
   },
@@ -198,6 +303,23 @@ export default {
     max-width: 95vw;
     @media (max-width: $small-screen-break) {
     }
+  }
+  .img-loader {
+    width: em(300px);
+    height: em(200px);
+    min-height: em(200px);
+    background-color: rgba(0, 0, 0, 0.05);
+    .loader {
+      width: em(40px);
+      height: em(40px);
+      border: 3px solid rgba(0, 0, 0, 0.1);
+      border-top-color: var(--clr-4, #2090d4);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
   }
   .video-file-preview {
     box-shadow: $light-shadow;
