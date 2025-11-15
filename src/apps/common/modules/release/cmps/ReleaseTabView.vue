@@ -8,7 +8,7 @@
             <a
               v-if="tab.type === 'section'"
               class="tab-link"
-              :key="tab.name"
+              :key="`tab-link-${tab.name}`"
               :class="{bold: selectedTab === tab.name, selected: selectedTab === tab.name}" 
               @click="scrollToEl($event, tab.name)"
               
@@ -18,7 +18,7 @@
             <router-link
               v-else-if="tab.type === 'fileViewer'"
               class="tab-link"
-              :key="tab.name"
+              :key="`tab-router-${tab.name}`"
               :class="{bold: selectedTab === tab.name, selected: selectedTab === tab.name}" 
               :to="{ name: 'FileViewer', query: {file: tab.url} }"
             >
@@ -34,7 +34,31 @@
     </div>
     <div class="flex column flex-1 gap30">
       <template v-for="(field, idx) in dataFieldsToShow">
-        <div :key="field.fieldName || idx" :id="field.fieldName" v-if="!isScreenWide || !allTabNames.length || (tabView && field.uiSections?.includes(selectedTab))" :class="field.fieldName + '-display'">
+        <!-- Non-tab view or wide screen without tabs: show all fields -->
+        <div 
+          v-if="!isScreenWide || !allTabNames.length || !tabView"
+          :key="`field-${field.fieldName || idx}`" 
+          :id="field.fieldName" 
+          :class="field.fieldName + '-display'"
+        >
+          <DynamicField :dataField="field" :value="releaseData[field.fieldName]" :parentItem="releaseData" :organization="org" :release="release"/>
+        </div>
+        <!-- Tab view: use v-show for video fields to preserve component state, v-if for others -->
+        <div 
+          v-else-if="tabView && isVideoField(field)"
+          :key="`video-${field.fieldName || idx}`" 
+          :id="field.fieldName" 
+          v-show="field.uiSections?.includes(selectedTab)"
+          :class="field.fieldName + '-display'"
+        >
+          <DynamicField :dataField="field" :value="releaseData[field.fieldName]" :parentItem="releaseData" :organization="org" :release="release"/>
+        </div>
+        <div 
+          v-else-if="tabView && !isVideoField(field) && field.uiSections?.includes(selectedTab)"
+          :key="`tab-${field.fieldName || idx}`" 
+          :id="field.fieldName" 
+          :class="field.fieldName + '-display'"
+        >
           <DynamicField :dataField="field" :value="releaseData[field.fieldName]" :parentItem="releaseData" :organization="org" :release="release"/>
         </div>
       </template>
@@ -106,6 +130,13 @@ export default {
       //   if (isCurrValid) return true;
       // }
       // return false;
+    },
+    isVideoField(field) {
+      // Check if field contains videos (FilesSection with videos or uiType that indicates videos)
+      const uiType = (field.uiType || '').toLowerCase();
+      const type = (field.type || '').toUpperCase();
+      return uiType === 'filessection' || type === 'VIDEO' || type === 'VIDEOINARRAY' || 
+             (field.uiSections && field.uiSections.includes('watch'));
     }
   },
   computed: {

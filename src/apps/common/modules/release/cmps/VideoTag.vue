@@ -1,8 +1,23 @@
 <template>
   <FullScreenToggler class="width-all">
     <p v-if="compiledFileItem.error">{{compiledFileItem.error}}</p>
-    <div v-else :id="videoId" class="videw-container width-all content" ref="elContainer">
-      <video class=" width-all content" ref="elVideo" controls></video>
+    <div 
+      v-else 
+      :id="videoId" 
+      class="videw-container width-all content" 
+      ref="elContainer"
+      @contextmenu.prevent
+      @dragstart.prevent
+      @selectstart.prevent
+    >
+      <video 
+        class=" width-all content" 
+        ref="elVideo" 
+        controls
+        @contextmenu.prevent
+        @dragstart.prevent
+        controlsList="nodownload nofullscreen"
+      ></video>
     </div>
   </FullScreenToggler>
 </template>
@@ -34,6 +49,7 @@ export default {
       // watermarkInterval: null,
       SessionService: null,
       WatermarkService: null,
+      keyboardHandler: null,
     }
   },
   watch: {
@@ -44,9 +60,11 @@ export default {
   },
   mounted() {
     this.init();
+    this.preventSaveActions();
   },
   destroyed() {
     this.destroy();
+    this.removeSavePrevention();
   },
   computed: {
     organization() {
@@ -73,6 +91,7 @@ export default {
   methods: {
     init() {
       const { elVideo } = this.$refs;
+      if (!elVideo) return;
 
       this.initWatchSession();
       if (this.useWterMark) {
@@ -88,11 +107,7 @@ export default {
       const hls = new Hls();
       hls.loadSource(this.src);
       hls.attachMedia(elVideo);
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        elVideo.addEventListener('canplay', () => {
-        });
-      });
-      elVideo.controlsList = "nofullscreen"
+      elVideo.controlsList = "nodownload nofullscreen"
       this.hls = hls;
     },
     destroy() {
@@ -106,6 +121,40 @@ export default {
       if (!this.logSessions) return;
       
       this.SessionService = new mediaSessionService.MediaPlaySession(this.organization, this.loggedUser, this.fileItem, this.$refs.elVideo, config.baseApiUrl);
+    },
+    
+    preventSaveActions() {
+      // Prevent keyboard shortcuts (Ctrl+S, Ctrl+Shift+S, etc.)
+      this.keyboardHandler = (e) => {
+        if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+          e.preventDefault();
+          return false;
+        }
+        // Prevent F12 (Developer Tools) and other inspection shortcuts
+        if (e.key === 'F12' || ((e.ctrlKey || e.metaKey) && (e.shiftKey && e.key === 'I'))) {
+          e.preventDefault();
+          return false;
+        }
+      };
+      document.addEventListener('keydown', this.keyboardHandler);
+      
+      // Prevent text selection on video container
+      const { elContainer, elVideo } = this.$refs;
+      if (elContainer) {
+        elContainer.style.userSelect = 'none';
+        elContainer.style.webkitUserSelect = 'none';
+      }
+      if (elVideo) {
+        elVideo.style.userSelect = 'none';
+        elVideo.style.webkitUserSelect = 'none';
+      }
+    },
+    
+    removeSavePrevention() {
+      if (this.keyboardHandler) {
+        document.removeEventListener('keydown', this.keyboardHandler);
+        this.keyboardHandler = null;
+      }
     },
     
   },
