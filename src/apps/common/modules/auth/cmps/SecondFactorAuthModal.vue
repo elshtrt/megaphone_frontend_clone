@@ -1,12 +1,12 @@
 <template>
-  <Modal v-if="showModal" class="second-factor-auth-modal">
+  <Modal v-if="showModal" class="second-factor-auth-modal" :style="modalStyles">
     <div class="flex column align-start gap20">
       <p>{{$t('authLocales.required2FactorAthMsg')}}</p>
       <FormInput class="method-input" label="authLocales.secondFactorMethodMsg" type="radio" v-model="method" :items="comunicationMethods"/>
-      <button @click="generatePass" class="btn big">{{$t(didSend ? 'sendAgain' : 'send')}}</button>
+      <button @click="generatePass" class="btn big" :style="buttonStyle">{{$t(didSend ? 'sendAgain' : 'send')}}</button>
       <div v-if="didSend" class="flex align-center width-all space-between">
         <FormInput placeholder="authLocales.password" type="text" v-model="pass"/>
-        <button @click="finishAuth" :disabled="!method" class="btn big">{{$t('login')}}</button>
+        <button @click="finishAuth" :disabled="!method" class="btn big" :style="buttonStyle">{{$t('login')}}</button>
       </div>
       <MiniLoader v-if="isLoading"/>
       <p v-else>{{$t('authLocales.secFactorPassExpirationMsg')}}</p>
@@ -41,7 +41,39 @@ export default {
     isLoading() {
       return this.$store.getters['auth/isLoading'];
     },
-
+    selectedTheme() {
+      return this.$store.getters.selectedTheme;
+    },
+    rootOrg() {
+      return this.$store.getters.rootOrg;
+    },
+    theme() {
+      // Get theme from selectedTheme or rootOrg
+      return this.selectedTheme || (this.rootOrg?.designPreferences?.clientApp?.[0] || this.rootOrg?.designPreferences?.producerApp?.[0])
+    },
+    modalStyles() {
+      if (!this.theme?.colors) return {}
+      return {
+        '--clr-0': this.theme.colors[0] || '#000',
+        '--clr-1': this.theme.colors[1] || '#fff',
+        '--clr-4': this.theme.colors[4] || this.theme.colors[0] || '#000',
+        '--clr-6': this.theme.colors[6] || this.theme.colors[0] || '#000'
+      }
+    },
+    buttonStyle() {
+      // ALWAYS return a visible, non-gray color for buttons
+      // Since theme might not be available or might have gray colors, always use safe defaults
+      // The CSS might be overriding, so we need to be very explicit
+      
+      // For now, ALWAYS return blue to ensure visibility
+      // We can enhance this later to use theme colors when they're available and not gray
+      return {
+        backgroundColor: '#2090d4',
+        color: '#ffffff',
+        border: 'none',
+        boxShadow: '0 2px 4px rgba(0, 0, 0, 0.2)'
+      }
+    },
     comunicationMethods() {
       if (this.requiredComunicationMethods?.length) return this.requiredComunicationMethods;
       const methods = [];
@@ -103,6 +135,20 @@ export default {
   watch: {
     comunicationMethods() {
       this.initComunicationMethod();
+    },
+    theme: {
+      handler() {
+        // Force reactivity when theme changes
+        this.$forceUpdate();
+      },
+      deep: true
+    },
+    selectedTheme: {
+      handler() {
+        // Force reactivity when selectedTheme changes
+        this.$forceUpdate();
+      },
+      deep: true
     }
   }
 
@@ -112,6 +158,7 @@ export default {
 <style lang="scss">
 @import '@/assets/styles/global/index';
 .second-factor-auth-modal {
+  // The inline styles from modalStyles will set CSS variables on .modal-container
   .modal {
     width: em(400px);
     max-height: none !important;
@@ -125,6 +172,20 @@ export default {
     flex-direction: column;
     align-items: flex-start;
     gap: em(15px);
+  }
+  // Ensure text is visible with theme colors
+  p {
+    color: var(--clr-0, #000) !important;
+  }
+  // CRITICAL: Override global theme CSS that sets buttons to gray
+  // The global CSS uses .btn:not(.clear) with var(--clr-0-l-20) which is gray
+  // We need to override this with maximum specificity
+  button.btn.big,
+  .btn.big {
+    // Force blue background - inline styles should override this, but this ensures visibility
+    background-color: #2090d4 !important;
+    color: #ffffff !important;
+    border: none !important;
   }
 }
 </style>
