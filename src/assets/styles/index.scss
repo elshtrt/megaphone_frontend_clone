@@ -9,11 +9,27 @@
 @import "./elements";
 // @import "./app.scss";
 
-html {
-  font-family: Rubik-local,Rubik,sans-serif;;
-}
+/* ===== Scrollbar CSS ===== */
+  /* Firefox */
+  * {
+    scrollbar-width: 12px;
+    scrollbar-color: #8c8c8c #ffffff;
+  }
 
+  /* Chrome, Edge, and Safari */
+  *::-webkit-scrollbar {
+    width: 12px;
+  }
 
+  *::-webkit-scrollbar-track {
+    background: #ffffff;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: #8c8c8c;
+    border-radius: 10px;
+    border: 3px solid #ffffff;
+  }
 
 h1, h2, h3, h4, h5, h6 {
   font-weight: bold;
