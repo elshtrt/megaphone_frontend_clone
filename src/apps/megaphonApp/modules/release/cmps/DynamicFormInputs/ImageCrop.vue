@@ -29,10 +29,10 @@
           <!-- <img :src="imgBase64ToCrop" ref="imageRef" alt="Image to crop" /> -->
           <VueCropper
             ref="cropper"
-            :aspect-ratioo="16 / 9"
             :src="imgBase64ToCrop"
             preview=".preview"
             :auto-crop-area="1"
+            @ready="onCropperReady"
           />
         </div>
 
@@ -90,6 +90,25 @@ export default {
       // Only if it's not the placeholder
       if (newVal && !newVal.includes('upload_placeholder.svg')) {
         this.imageLoading = true
+      }
+    },
+    imgBase64ToCrop(newVal) {
+      // When imgBase64ToCrop is set, ensure VueCropper initializes after modal is visible
+      if (newVal) {
+        this.$nextTick(() => {
+          // Double nextTick to ensure modal is fully rendered and visible
+          this.$nextTick(() => {
+            // Verify cropper is initialized
+            if (this.$refs.cropper && this.$refs.cropper.cropper) {
+              // Force cropper to recalculate dimensions
+              try {
+                this.$refs.cropper.cropper.reset()
+              } catch (err) {
+                console.warn('VueCropper reset failed:', err)
+              }
+            }
+          })
+        })
       }
     }
   },
@@ -180,11 +199,34 @@ export default {
     },
 
     
+    onCropperReady() {
+      // Cropper is ready - ensure it's properly sized
+      if (this.$refs.cropper && this.$refs.cropper.cropper) {
+        try {
+          this.$refs.cropper.cropper.reset()
+        } catch (err) {
+          console.warn('VueCropper ready reset failed:', err)
+        }
+      }
+    },
     getCroppedImg() {
-      const cropper = this.$refs.cropper.cropper;
-      const croppedCanvas = cropper.getCroppedCanvas();
-      const croppedImage = croppedCanvas.toDataURL();
-      return croppedImage;
+      if (!this.$refs.cropper || !this.$refs.cropper.cropper) {
+        console.error('VueCropper not initialized')
+        return null
+      }
+      try {
+        const cropper = this.$refs.cropper.cropper
+        const croppedCanvas = cropper.getCroppedCanvas()
+        if (!croppedCanvas) {
+          console.error('Failed to get cropped canvas')
+          return null
+        }
+        const croppedImage = croppedCanvas.toDataURL()
+        return croppedImage
+      } catch (err) {
+        console.error('Error getting cropped image:', err)
+        return null
+      }
     },
   }
 }
