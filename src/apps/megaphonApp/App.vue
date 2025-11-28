@@ -1,10 +1,10 @@
 <template>
-  <div class="app megaphon-app _dark-theme height-all" :class="appThemeClassName">
+  <div class="app megaphon-app _dark-theme" :class="appThemeClassName">
     <div class="app-content">
       <!-- <AppAside/> -->
-      <div class="right height-all flex column">
+      <div class="right flex column">
         <AppHeader/>
-        <main class="app-main height-all flex-1 flex column" :style="$route.matched.find(c => c.name === 'AuthApp') ? 'margin-top: 0 !important' : ''">
+        <main class="app-main flex-1 flex column" :style="$route.matched.find(c => c.name === 'AuthApp') ? 'margin-top: 0 !important' : ''">
           <router-view class="main-content width-all flex-1 align-start"/>
         </main>
       </div>
