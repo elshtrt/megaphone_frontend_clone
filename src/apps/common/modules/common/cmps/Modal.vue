@@ -64,7 +64,7 @@ export default {
     top: 50%;
     left: 50%;
     width: fit-content;
-    height: fit-content;
+    // height: fit-content;
     max-width: 95vw;
     max-height: 95vh;
     transform: translate(-50%, -50%);

@@ -31,7 +31,10 @@
             ref="cropper"
             :src="imgBase64ToCrop"
             preview=".preview"
-            :options="cropperOptions"
+            :viewMode="1"
+            :responsive="false"
+            :restore="false"
+            :autoCropArea="1"
             @ready="onCropperReady"
           />
         </div>
@@ -72,8 +75,8 @@ export default {
       fileName: '',
       cropperOptions: {
         viewMode: 2, // Restricts the minimum canvas size to fit within the container
-        responsive: true, // Re-renders the cropper when resizing the window
-        restore: true, // Restores the cropped area after resizing the window
+        responsive: false, // Re-renders the cropper when resizing the window
+        restore: false, // Restores the cropped area after resizing the window
         autoCropArea: 1
       }
     }
