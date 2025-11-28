@@ -66,7 +66,7 @@ export default {
     width: fit-content;
     height: fit-content;
     max-width: 95vw;
-    max-height: 90vh;
+    max-height: 95vh;
     transform: translate(-50%, -50%);
     [dir="rtl"] & {
       left: auto;

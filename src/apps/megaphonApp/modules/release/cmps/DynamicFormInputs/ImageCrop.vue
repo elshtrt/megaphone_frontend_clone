@@ -31,12 +31,12 @@
             ref="cropper"
             :src="imgBase64ToCrop"
             preview=".preview"
-            :auto-crop-area="1"
+            :options="cropperOptions"
             @ready="onCropperReady"
           />
         </div>
 
-        <div class="flex width-all align-center space-around">
+        <div class="buttons-container-modal flex width-all align-center space-around">
           <button class="btn big primary" @click="uploadFile">{{$t('send')}}</button>
           <button class="btn big" @click="clearBase64">{{$t('cancel')}}</button>
         </div>
@@ -69,7 +69,13 @@ export default {
   data() {
     return {
       imgBase64ToCrop: '',
-      fileName: ''
+      fileName: '',
+      cropperOptions: {
+        viewMode: 2, // Restricts the minimum canvas size to fit within the container
+        responsive: true, // Re-renders the cropper when resizing the window
+        restore: true, // Restores the cropped area after resizing the window
+        autoCropArea: 1
+      }
     }
   },
   computed: {
@@ -100,9 +106,24 @@ export default {
           this.$nextTick(() => {
             // Verify cropper is initialized
             if (this.$refs.cropper && this.$refs.cropper.cropper) {
-              // Force cropper to recalculate dimensions
+              // Force cropper to recalculate dimensions and set full crop area
               try {
-                this.$refs.cropper.cropper.reset()
+                const cropper = this.$refs.cropper.cropper
+                cropper.reset()
+                // Wait for reset to complete, then set crop to full image
+                setTimeout(() => {
+                  try {
+                    const imageData = cropper.getImageData()
+                    cropper.setCropBoxData({
+                      left: imageData.left,
+                      top: imageData.top,
+                      width: imageData.width,
+                      height: imageData.height
+                    })
+                  } catch (err) {
+                    console.warn('Failed to set full crop area in watcher:', err)
+                  }
+                }, 200)
               } catch (err) {
                 console.warn('VueCropper reset failed:', err)
               }
@@ -200,10 +221,40 @@ export default {
 
     
     onCropperReady() {
-      // Cropper is ready - ensure it's properly sized
+      // Cropper is ready - ensure it's properly sized and crop box covers full image
       if (this.$refs.cropper && this.$refs.cropper.cropper) {
         try {
-          this.$refs.cropper.cropper.reset()
+          const cropper = this.$refs.cropper.cropper
+          // Reset to ensure proper initialization
+          cropper.reset()
+          
+          // Wait a bit for the reset to complete, then set crop box to cover entire image
+          this.$nextTick(() => {
+            setTimeout(() => {
+              try {
+                // Get image data to know the actual image dimensions and position
+                const imageData = cropper.getImageData()
+                
+                // Set crop box to cover entire image
+                // The crop box should be positioned at the image's position within the container
+                // and sized to match the image dimensions
+                cropper.setCropBoxData({
+                  left: imageData.left,
+                  top: imageData.top,
+                  width: imageData.width,
+                  height: imageData.height
+                })
+              } catch (err) {
+                console.warn('Failed to set full crop area:', err)
+                // Fallback: try using crop() method to reset crop area
+                try {
+                  cropper.crop()
+                } catch (fallbackErr) {
+                  console.warn('Fallback crop() also failed:', fallbackErr)
+                }
+              }
+            }, 150)
+          })
         } catch (err) {
           console.warn('VueCropper ready reset failed:', err)
         }
@@ -267,15 +318,45 @@ export default {
       z-index: 1;
     }
     .crop-modal {
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      
       .cropper-container {
+        flex: 1;
+        min-height: 0;
+        max-height: calc(90vh - 150px);
+        width: 100%;
+        max-width: 90vw;
         margin: 0 auto;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        
+        // Target cropperjs internal elements
+        :deep(.cropper-container) {
+          max-width: 100% !important;
+          max-height: 100% !important;
+        }
+        
+        :deep(.cropper-canvas) {
+          max-width: 100% !important;
+          max-height: 100% !important;
+        }
+        
+        :deep(img) {
+          max-width: 100% !important;
+          max-height: 100% !important;
+          object-fit: contain;
+        }
       }
-      .cropper-container, img {
-        width: 70vw;
-        height: 70vh;
-        // height: 30vh;
-        object-fit: contain;
+      
+      .buttons-container-modal {
+        flex-shrink: 0;
       }
+      
       .btn {
         justify-content: center;
       }
