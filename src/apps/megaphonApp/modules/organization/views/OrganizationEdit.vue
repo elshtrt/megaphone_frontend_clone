@@ -88,6 +88,47 @@
           <FormInput type="checkbox" labelholder="organizationLocales.useVideoWaterMark" v-model="organizationToEdit.useVideoWaterMark"/>
         </div>
         
+        <!-- NEW: Feature Flags Section -->
+        <div class="flex column gap20 align-start" v-if="isLoggedUserAdmin">
+          <p>{{$t('organizationLocales.featureFlags')}}</p>
+          <div class="flex column gap10">
+            <FormInput 
+              type="checkbox" 
+              labelholder="organizationLocales.encryptedVideosSection" 
+              v-model="organizationToEdit.features.encryptedVideosSection"
+            />
+            <FormInput 
+              type="checkbox" 
+              labelholder="organizationLocales.releaseLevel2FA" 
+              v-model="organizationToEdit.features.releaseLevel2FA"
+            />
+          </div>
+        </div>
+        
+        <!-- NEW: Storage Configuration Section -->
+        <div class="flex column gap20 align-start" v-if="isLoggedUserAdmin">
+          <p>{{$t('organizationLocales.storageConfiguration')}}</p>
+          <div class="flex column gap10">
+            <FormInput 
+              type="text" 
+              labelholder="organizationLocales.imagesBucketConfig" 
+              placeholder="organizationLocales.bucketConfigPlaceholder"
+              v-model="organizationToEdit.storage.imagesBucketConfig"
+            />
+            <FormInput 
+              type="text" 
+              labelholder="organizationLocales.videosBucketConfig" 
+              placeholder="organizationLocales.bucketConfigPlaceholder"
+              v-model="organizationToEdit.storage.videosBucketConfig"
+            />
+            <FormInput 
+              type="checkbox" 
+              labelholder="organizationLocales.useSignedUrls" 
+              v-model="organizationToEdit.storage.useSignedUrls"
+            />
+          </div>
+        </div>
+        
         <div class="flex column gap20 align-start" v-if="organizationToEdit.requireAuth || true">
           <p>{{$t('organizationLocales.loginPagePreferences')}}</p>
           <!-- <FileUploader :uploadFolderName="organizationToEdit._id" :viewAsImg="true" :value="{src: organizationToEdit.designPreferences.loginPage[0].bgImg}" @input="val => imgUploaded(val.src, 'designPreferences.loginPage.0.bgImg')"/> -->
@@ -551,6 +592,29 @@ export default {
   watch: {
     '$route.params.id'() {
       this.getOrganization();
+    },
+    organizationToEdit: {
+      immediate: true,
+      handler(org) {
+        if (org) {
+          // Initialize features object if it doesn't exist
+          if (!org.features) {
+            this.$set(org, 'features', {
+              encryptedVideosSection: false,
+              releaseLevel2FA: false,
+              itemLevelPermissions: false
+            })
+          }
+          // Initialize storage object if it doesn't exist
+          if (!org.storage) {
+            this.$set(org, 'storage', {
+              imagesBucketConfig: '',
+              videosBucketConfig: '',
+              useSignedUrls: undefined
+            })
+          }
+        }
+      }
     }
   },
   components: {

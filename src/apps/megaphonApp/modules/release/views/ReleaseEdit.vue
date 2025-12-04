@@ -13,6 +13,14 @@
           <FormInput class="static-input gap30 align-start locale-select" type="select" labelholder="locale" :itemsMap="{'English': 'en', 'עברית': 'he', 'Français': 'fr'}" v-model="itemToEdit.design.locale"/>
           <FormInput class="static-input gap30 align-start expiration-date" type="date" labelholder="releaseLocales.expirationDate" v-model="itemToEdit.expirationDate" format_="timeMS"/>
           <DynamicInput v-for="(dataField, idx) in dataFields" :key="idx" :dataField="dataField" :basePath="dataField.fieldName" :value="getVal(dataField.fieldName)" @input="(val, setPath, isForceUpdate) => setVal(val, setPath, isForceUpdate)" :release="itemToEdit" :parentItem="itemToEdit.releaseData" :organization="org"/>
+          
+          <!-- NEW: Permissions & 2FA Configuration Section -->
+          <ReleasePermissionsConfig 
+            v-if="org && (org.features?.itemLevelPermissions || org.features?.encryptedVideosSection || org.features?.releaseLevel2FA)"
+            :release="itemToEdit" 
+            :organization="org"
+            @update="handlePermissionsUpdate"
+          />
         </form>
       </template>
       <ReleaseDesignViewer
@@ -113,7 +121,89 @@ export default {
   },
   methods: {
     async loadReleaseDataFields() {
-      this.dataFields = (await this.$store.dispatch({ type: 'organization/loadReleaseDataFields', dataFieldsLocalFilePath: this.selectedReleaseTypeItem?.dataFieldsLocalFilePath, organizationId: this.orgId, releaseType: this.releaseType })).filter(c => !c.disabled);
+      const allFields = await this.$store.dispatch({ type: 'organization/loadReleaseDataFields', dataFieldsLocalFilePath: this.selectedReleaseTypeItem?.dataFieldsLocalFilePath, organizationId: this.orgId, releaseType: this.releaseType });
+      
+      // Filter out disabled fields
+      let filteredFields = allFields.filter(c => !c.disabled);
+      
+      // FILTER/ADD BASED ON FEATURE FLAGS:
+      // Check if encryptedVideosSection feature is enabled
+      const isEncryptedVideosEnabled = this.org && this.org.features?.encryptedVideosSection === true;
+      
+      if (isEncryptedVideosEnabled) {
+        // Feature is enabled - ensure field exists
+        const hasEncryptedVideosField = filteredFields.some(field => field.fieldName === 'encryptedVideos');
+        if (!hasEncryptedVideosField) {
+          // Find the position to insert - after the "videos" field (which is in the "watch" section)
+          const videosFieldIndex = filteredFields.findIndex(field => field.fieldName === 'videos');
+          const insertIndex = videosFieldIndex >= 0 ? videosFieldIndex + 1 : filteredFields.length;
+          
+          // Create separator and field
+          const separatorField = {
+            title: 'וידאו מוצפן',
+            fieldName: '',
+            type: 'SEPARATOR',
+            helpText: 'העלאת קבצי וידאו מוצפנים (HLS עם DRM)',
+            isSearchable: false
+          };
+          
+          const encryptedVideosField = {
+            title: '',
+            fieldName: 'encryptedVideos',
+            type: 'TABLE',
+            helpText: '',
+            uiTitle: 'וידאו מוצפן',
+            uiType: 'encryptedVideos',
+            uiSections: ['watch'],
+            index: 100, // Add index to ensure proper ordering
+            fields: [
+              {
+                title: 'סוג',
+                type: 'SELECT',
+                fieldName: 'videoType',
+                options: [
+                  { label: 'פרק/סרט מלא', value: 1 },
+                  { label: 'פרומו', value: 2 },
+                  { label: 'טיזר', value: 3 },
+                  { label: 'טריילר', value: 4 }
+                ]
+              },
+              {
+                title: 'כותרת',
+                type: 'TEXT',
+                fieldName: 'title'
+              },
+              {
+                title: 'קובץ וידאו',
+                type: 'FILE',
+                fieldName: 'fileId',
+                props: {
+                  accept: 'video/*'
+                }
+              },
+              {
+                title: 'תמונה לוידאו',
+                type: 'SELECTIONWITHIMAGE',
+                fieldName: 'previewImage'
+              },
+              {
+                title: 'קרדיט',
+                type: 'TEXT',
+                fieldName: 'videoCredit'
+              }
+            ]
+          };
+          
+          // Insert separator and field after the videos field
+          filteredFields.splice(insertIndex, 0, separatorField, encryptedVideosField);
+        }
+        // If field already exists in template, keep it
+      } else {
+        // Feature is NOT enabled - hide encryptedVideos field
+        filteredFields = filteredFields.filter(field => field.fieldName !== 'encryptedVideos');
+      }
+      
+      this.dataFields = filteredFields;
     },
     async getOrg() {
       this.org = await this.$store.dispatch({ type: 'organization/loadItem', id: this.orgId, isToInheritData: true });
@@ -121,6 +211,10 @@ export default {
     async getItem() {
       this.dataFields = [];
       this.itemToEdit = null;
+      // Ensure org is loaded before loading data fields (needed for feature flag checks)
+      if (!this.org) {
+        await this.getOrg();
+      }
       this.itemToEdit = await this.$store.dispatch({ type: 'release/loadItem', id: this.$route.params.id, organizationId: this.orgId });
       if (!this.itemToEdit._id) {
         const loc = this.$store.getters['settings/uiConfig']?.locale || this.$store.getters.envManagement?.defaultLocale;
@@ -132,6 +226,13 @@ export default {
       const emptyDataItem = createItemForDynamicForm(this.dataFields);
       for (let key in emptyDataItem) {
         if (this.itemToEdit.releaseData[key] === undefined) this.itemToEdit.releaseData[key] = emptyDataItem[key];
+      }
+      // Remove require2FA from releaseData if it exists there (it should be top-level)
+      if (this.itemToEdit.releaseData.require2FA !== undefined) {
+        if (this.itemToEdit.require2FA === undefined) {
+          this.itemToEdit.require2FA = this.itemToEdit.releaseData.require2FA;
+        }
+        delete this.itemToEdit.releaseData.require2FA;
       }
       this.initialItem = JSON.parse(JSON.stringify(this.itemToEdit));
     },
@@ -164,14 +265,35 @@ export default {
       this.navigateOut();
     },
     navigateOut() {
-      this.$router.push({ name: 'ReleasePage', params: { organizationId: this.orgId } });
+      const orgId = this.orgId || this.org?._id || this.itemToEdit?.organizationId || this.$route.params.organizationId;
+      if (!orgId) {
+        console.error('Cannot navigate: organizationId is missing', {
+          routeParams: this.$route.params,
+          org: this.org,
+          itemToEdit: this.itemToEdit
+        });
+        return;
+      }
+      this.$router.push({ name: 'ReleasePage', params: { organizationId: orgId } });
     },
 
     getVal(fieldPath) {
       if (!fieldPath) return undefined;
+      // Top-level release fields (not in releaseData)
+      const topLevelFields = ['require2FA', 'expirationDate'];
+      if (topLevelFields.includes(fieldPath)) {
+        return this.itemToEdit[fieldPath];
+      }
       return Utils.getDeepVal(this.itemToEdit.releaseData, fieldPath);
     },
     setVal(val, fieldPath) {
+      // Top-level release fields (not in releaseData)
+      const topLevelFields = ['require2FA', 'expirationDate'];
+      if (topLevelFields.includes(fieldPath)) {
+        this.$set(this.itemToEdit, fieldPath, val);
+        this.$forceUpdate();
+        return;
+      }
       Utils.setDeepVal(this.itemToEdit.releaseData, fieldPath, val);
       this.itemToEdit.releaseData = {...this.itemToEdit.releaseData};
       this.$forceUpdate();
@@ -198,6 +320,17 @@ export default {
         event.returnValue = ''; // Modern browsers require this
         return ''; // For older browsers
       }
+    },
+    
+    handlePermissionsUpdate(updatedData) {
+      // Merge permissions and 2FA config into itemToEdit
+      if (updatedData.permissions) {
+        this.$set(this.itemToEdit, 'permissions', updatedData.permissions);
+      }
+      if (updatedData.require2FAConfig) {
+        this.$set(this.itemToEdit, 'require2FAConfig', updatedData.require2FAConfig);
+      }
+      this.$forceUpdate();
     }
   },
   mounted() {
@@ -236,6 +369,7 @@ export default {
     DynamicInput,
     ReleaseDesignViewer,
     FormInput,
+    ReleasePermissionsConfig: () => import('../cmps/ReleasePermissionsConfig.vue'),
   }
 }
 </script>

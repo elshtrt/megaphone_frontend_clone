@@ -30,7 +30,25 @@ const  en = {
     "releases": "Releases",
     "monthPublish": "Month of publish",
     "main": "Main",
-    "expirationDate": "Expiration date"
+    "expirationDate": "Expiration date",
+    
+    // Permissions & 2FA
+    "permissionsAnd2FA": "Permissions & 2FA",
+    "encryptedVideosSection": "Encrypted Videos Section",
+    "require2FAForEncryptedVideos": "Require 2FA for encrypted videos section",
+    "allowedUsersForEncryptedVideos": "Allowed users for encrypted videos section",
+    "allowedUsersHelper": "Select users who can access the encrypted videos section. If no users are selected, no one can access this section.",
+    "releaseLevel2FA": "Release-level 2FA",
+    "require2FAForRelease": "Require 2FA for this release",
+    "users": "Users",
+    "selectUsers": "Select Users",
+    "selectedUsers": "Selected Users",
+    "searchUsers": "Search users",
+    "confirm": "Confirm",
+    "name": "Name",
+    "email": "Email",
+    "mobile": "Mobile",
+    "roles": "Roles"
 
     // tabs: {
     //   "content": "Content",
@@ -163,7 +181,25 @@ const he = {
     "releases": "רליסים",
     "monthPublish": "חודש הוצאה לאור",
     "main": "כללי",
-    "expirationDate": "תאריך תפוגה"
+    "expirationDate": "תאריך תפוגה",
+    
+    // Permissions & 2FA
+    "permissionsAnd2FA": "הרשאות ואימות דו-שלבי",
+    "encryptedVideosSection": "סעיף וידאו מוצפן",
+    "require2FAForEncryptedVideos": "דרוש אימות דו-שלבי לסעיף וידאו מוצפן",
+    "allowedUsersForEncryptedVideos": "משתמשים מורשים לסעיף וידאו מוצפן",
+    "allowedUsersHelper": "בחר משתמשים שיכולים לגשת לסעיף הוידאו המוצפן. אם לא נבחרו משתמשים, אף אחד לא יוכל לגשת לסעיף זה.",
+    "releaseLevel2FA": "אימות דו-שלבי ברמת רליס",
+    "require2FAForRelease": "דרוש אימות דו-שלבי לרליס זה",
+    "users": "משתמשים",
+    "selectUsers": "בחר משתמשים",
+    "selectedUsers": "משתמשים נבחרים",
+    "searchUsers": "חפש משתמשים",
+    "confirm": "אישור",
+    "name": "שם",
+    "email": "אימייל",
+    "mobile": "נייד",
+    "roles": "תפקידים"
     // tabs: {
     //   "content": "תקציר",
     //   "images": "תמונות",

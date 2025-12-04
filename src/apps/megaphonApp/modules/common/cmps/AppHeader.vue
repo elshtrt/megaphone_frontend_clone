@@ -40,9 +40,10 @@
               </button> -->
               <router-link
                 v-for="filterItem in filteredRoutesByRoles" :key="filterItem.id"
-                :to="{ name: 'ReleasePage', query: { page: filterItem.name  } }"
+                :to="{ name: 'ReleasePage', params: { organizationId: orgId }, query: { page: filterItem.name  } }"
                 class="nav-item flex align-center height-all"
                 :class="{selected: $route.query.page === filterItem.name}"
+                v-if="orgId"
               >
                 <span class="hover-pop">{{filterItem.name}}</span>
               </router-link>
