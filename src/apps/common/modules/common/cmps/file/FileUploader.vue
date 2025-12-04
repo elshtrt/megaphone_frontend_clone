@@ -154,6 +154,174 @@ export default {
       const file = inputEl.files[0];
       return file;
     },
+    /**
+     * Read file signature (magic numbers) from file header to verify actual file type
+     * This provides security by checking file content, not just extension
+     */
+    async readFileSignature(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = (e) => {
+          const arr = new Uint8Array(e.target.result)
+          const header = Array.from(arr.slice(0, 12))
+            .map(b => b.toString(16).padStart(2, '0'))
+            .join(' ')
+          resolve({ header, bytes: arr })
+        }
+        reader.onerror = () => reject(new Error(this.$t('fileReadError')))
+        // Read first 12 bytes to check file signature
+        reader.readAsArrayBuffer(file.slice(0, 12))
+      })
+    },
+    /**
+     * Validate file signature matches expected file type
+     * Returns the detected MIME type based on file content
+     */
+    async validateFileSignature(file, expectedExtensions) {
+      try {
+        const { header, bytes } = await this.readFileSignature(file)
+        
+        // File signature mappings (magic numbers)
+        const signatures = {
+          // PDF: starts with %PDF
+          pdf: {
+            signatures: ['25504446'], // %PDF in hex
+            mimeType: 'application/pdf'
+          },
+          // DOC: Microsoft Office 97-2003 (OLE2 format)
+          doc: {
+            signatures: ['d0cf11e0a1b11ae1'], // OLE2 header
+            mimeType: 'application/msword'
+          },
+          // DOCX: ZIP-based format (Office Open XML)
+          docx: {
+            signatures: ['504b0304'], // ZIP header (PK..)
+            mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            // Need to check for specific file inside ZIP
+            checkZipContent: true
+          },
+          // XLS: Microsoft Office 97-2003
+          xls: {
+            signatures: ['d0cf11e0a1b11ae1'],
+            mimeType: 'application/vnd.ms-excel'
+          },
+          // XLSX: ZIP-based format
+          xlsx: {
+            signatures: ['504b0304'],
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            checkZipContent: true
+          },
+          // PPT: Microsoft Office 97-2003
+          ppt: {
+            signatures: ['d0cf11e0a1b11ae1'],
+            mimeType: 'application/vnd.ms-powerpoint'
+          },
+          // PPTX: ZIP-based format
+          pptx: {
+            signatures: ['504b0304'],
+            mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            checkZipContent: true
+          },
+          // Images
+          jpg: {
+            signatures: ['ffd8ff'],
+            mimeType: 'image/jpeg'
+          },
+          png: {
+            signatures: ['89504e47'],
+            mimeType: 'image/png'
+          },
+          gif: {
+            signatures: ['47494638'],
+            mimeType: 'image/gif'
+          },
+          webp: {
+            signatures: ['52494646'], // RIFF
+            mimeType: 'image/webp'
+          },
+          // Videos
+          mp4: {
+            signatures: ['000000', '66747970'], // ftyp box
+            mimeType: 'video/mp4',
+            checkOffset: 4 // ftyp appears at offset 4
+          }
+        }
+        
+        const headerHex = Array.from(bytes.slice(0, 8))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('')
+        
+        // Check each expected extension
+        for (const ext of expectedExtensions) {
+          const sig = signatures[ext.toLowerCase()]
+          if (!sig) continue
+          
+          // Check if header matches signature
+          let matches = false
+          for (const sigHex of sig.signatures) {
+            if (headerHex.startsWith(sigHex.toLowerCase()) || 
+                headerHex.includes(sigHex.toLowerCase())) {
+              matches = true
+              break
+            }
+          }
+          
+          // For Office Open XML (DOCX, XLSX, PPTX), verify it's actually an Office file
+          // by checking if it contains the expected XML structure in the ZIP
+          if (matches && sig.checkZipContent) {
+            // Read more bytes to check ZIP structure (need to read ZIP central directory)
+            const fullReader = new FileReader()
+            return new Promise((resolve, reject) => {
+              fullReader.onload = async (e) => {
+                try {
+                  const fullBytes = new Uint8Array(e.target.result)
+                  // Office Open XML files are ZIP archives, read as text to find XML entries
+                  const text = new TextDecoder('utf-8', { fatal: false })
+                    .decode(fullBytes.slice(0, Math.min(5000, fullBytes.length)))
+                  
+                  // Check for Office document markers in ZIP structure
+                  let isValidOfficeFile = false
+                  if (ext === 'docx') {
+                    // DOCX should contain [Content_Types].xml with word/ in it
+                    isValidOfficeFile = text.includes('[Content_Types].xml') && 
+                                      (text.includes('word/') || text.includes('application/vnd.openxmlformats'))
+                  } else if (ext === 'xlsx') {
+                    // XLSX should contain [Content_Types].xml with xl/ in it
+                    isValidOfficeFile = text.includes('[Content_Types].xml') && 
+                                      (text.includes('xl/') || text.includes('spreadsheetml'))
+                  } else if (ext === 'pptx') {
+                    // PPTX should contain [Content_Types].xml with ppt/ in it
+                    isValidOfficeFile = text.includes('[Content_Types].xml') && 
+                                      (text.includes('ppt/') || text.includes('presentationml'))
+                  }
+                  
+                  if (isValidOfficeFile) {
+                    resolve({ valid: true, mimeType: sig.mimeType, extension: ext })
+                  } else {
+                    // ZIP file but not Office document
+                    reject(new Error(this.$t('fileIsZipNotOffice', [ext.toUpperCase()])))
+                  }
+                } catch (err) {
+                  reject(new Error(this.$t('failedToValidateFile', [ext.toUpperCase(), err.message])))
+                }
+              }
+              fullReader.onerror = () => reject(new Error(this.$t('failedToValidateFileSignature')))
+              // Read first 5KB to check ZIP structure
+              fullReader.readAsArrayBuffer(file.slice(0, Math.min(5000, file.size)))
+            })
+          }
+          
+          if (matches) {
+            return { valid: true, mimeType: sig.mimeType, extension: ext }
+          }
+        }
+        
+        // No matching signature found
+        return { valid: false, reason: this.$t('fileSignatureMismatch') }
+      } catch (error) {
+        return { valid: false, reason: error.message || this.$t('failedToValidateFileSignature') }
+      }
+    },
     validateImageFile(file) {
       return new Promise((resolve, reject) => {
         const img = new Image();
@@ -166,7 +334,7 @@ export default {
         
         img.onerror = () => {
           URL.revokeObjectURL(url);
-          reject(new Error('Not a valid image file'));
+          reject(new Error(this.$t('invalidImageFile')));
         };
         
         img.src = url;
@@ -184,13 +352,13 @@ export default {
         
         video.onerror = () => {
           URL.revokeObjectURL(url);
-          reject(new Error('Not a valid video file'));
+          reject(new Error(this.$t('invalidVideoFile')));
         };
         
         video.src = url;
       });
     },
-    validateFileType(file) {
+    async validateFileType(file) {
       // Get file extension
       const fileName = file.name.toLowerCase();
       const lastDotIdx = fileName.lastIndexOf('.');
@@ -202,7 +370,7 @@ export default {
       // Dangerous file extensions that should never be allowed
       const dangerousExtensions = ['exe', 'bat', 'cmd', 'com', 'pif', 'scr', 'vbs', 'js', 'jar', 'app', 'deb', 'pkg', 'dmg', 'msi'];
       if (dangerousExtensions.includes(extension)) {
-        return Promise.reject(new Error('This file type is not allowed for security reasons'));
+        return Promise.reject(new Error(this.$t('fileTypeNotAllowed')));
       }
       
       // If accept is empty or '*', only block dangerous files (already done above)
@@ -210,36 +378,127 @@ export default {
         return Promise.resolve(true);
       }
       
-      // Check if accept contains image types
-      if (accept.includes('image/')) {
-        const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'];
-        if (!imageExtensions.includes(extension)) {
-          return Promise.reject(new Error('Please select an image file'));
-        }
-        // Validate it's actually an image
-        return this.validateImageFile(file);
+      // MIME type to extension mapping
+      const mimeTypeToExtensions = {
+        'application/pdf': ['pdf'],
+        'application/msword': ['doc'],
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx'],
+        'application/vnd.ms-excel': ['xls'],
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['xlsx'],
+        'application/vnd.ms-powerpoint': ['ppt'],
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['pptx'],
+        'text/plain': ['txt'],
+        'text/csv': ['csv']
       }
       
-      // Check if accept contains video types
-      if (accept.includes('video/')) {
-        const videoExtensions = ['mp4', 'webm', 'ogg', 'mov', 'avi', 'mkv', 'm4v'];
-        if (!videoExtensions.includes(extension)) {
-          return Promise.reject(new Error('Please select a video file'));
+      // Collect all accepted extensions from accept string
+      const acceptedExtensions = new Set()
+      
+      // Split accept string by comma and process each part
+      const acceptParts = accept.split(',').map(part => part.trim())
+      
+      for (const part of acceptParts) {
+        if (!part) continue
+        
+        // Check if it's a MIME type (contains '/')
+        if (part.includes('/')) {
+          // Handle wildcard MIME types
+          if (part === 'image/*') {
+            const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg']
+            imageExtensions.forEach(ext => acceptedExtensions.add(ext))
+          } else if (part === 'video/*') {
+            const videoExtensions = ['mp4', 'webm', 'ogg', 'mov', 'avi', 'mkv', 'm4v']
+            videoExtensions.forEach(ext => acceptedExtensions.add(ext))
+          } else if (part === 'audio/*') {
+            const audioExtensions = ['mp3', 'wav', 'ogg', 'm4a', 'aac']
+            audioExtensions.forEach(ext => acceptedExtensions.add(ext))
+          } else if (part.startsWith('image/')) {
+            // Specific image MIME type - validate as image
+            const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg']
+            if (!imageExtensions.includes(extension)) {
+              return Promise.reject(new Error(this.$t('pleaseSelectImageFile')))
+            }
+            // Validate it's actually an image by content
+            return this.validateImageFile(file)
+          } else if (part.startsWith('video/')) {
+            // Specific video MIME type - validate as video
+            const videoExtensions = ['mp4', 'webm', 'ogg', 'mov', 'avi', 'mkv', 'm4v']
+            if (!videoExtensions.includes(extension)) {
+              return Promise.reject(new Error(this.$t('pleaseSelectVideoFile')))
+            }
+            // Validate it's actually a video by content
+            return this.validateVideoFile(file)
+          } else {
+            // Map MIME type to extension(s)
+            const extensions = mimeTypeToExtensions[part]
+            if (extensions && Array.isArray(extensions)) {
+              extensions.forEach(ext => acceptedExtensions.add(ext))
+            } else {
+              // Try to extract extension from MIME type (e.g., "application/pdf" -> "pdf")
+              const mimeParts = part.split('/')
+              if (mimeParts.length === 2) {
+                const subtype = mimeParts[1].toLowerCase()
+                // For simple cases like application/pdf, the subtype is the extension
+                if (subtype && !subtype.includes('*') && !subtype.includes('.') && subtype.length <= 5) {
+                  acceptedExtensions.add(subtype)
+                }
+              }
+            }
+          }
+        } else if (part.includes('.')) {
+          // It's an extension (e.g., ".pdf" or "pdf")
+          const ext = part.replace(/^\./, '').toLowerCase()
+          if (ext && !ext.includes('/')) {
+            acceptedExtensions.add(ext)
+          }
+        } else {
+          // Bare extension without dot
+          const ext = part.toLowerCase()
+          if (ext && !ext.includes('/') && !ext.includes('.')) {
+            acceptedExtensions.add(ext)
+          }
         }
-        // Validate it's actually a video
-        return this.validateVideoFile(file);
       }
       
-      // Check if accept contains specific extensions (e.g., ".xlsx, .xls, .csv")
-      if (accept.includes('.')) {
-        const acceptedExtensions = accept.split(',').map(ext => ext.trim().replace(/^\./, '').toLowerCase());
-        if (!acceptedExtensions.includes(extension)) {
-          return Promise.reject(new Error(`Please select a file with one of these extensions: ${acceptedExtensions.join(', ')}`));
+      // If we have collected accepted extensions, validate against them
+      if (acceptedExtensions.size > 0) {
+        // Check extension matches
+        if (!acceptedExtensions.has(extension)) {
+          const extList = Array.from(acceptedExtensions).sort().join(', ')
+          return Promise.reject(new Error(this.$t('pleaseSelectFileWithExtensions', [extList])))
         }
-        return Promise.resolve(true); // Extension matches, assume valid
+        
+        // SECURITY: Validate file signature matches extension (verify actual file content)
+        // This prevents malicious files with fake extensions (e.g., .exe renamed to .pdf)
+        // Only validate signatures for document types that have detectable magic numbers
+        const documentTypesWithSignatures = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4']
+        
+        if (documentTypesWithSignatures.some(docType => acceptedExtensions.has(docType))) {
+          const signatureResult = await this.validateFileSignature(file, Array.from(acceptedExtensions))
+          
+          if (!signatureResult.valid) {
+            return Promise.reject(new Error(
+              signatureResult.reason || 
+              this.$t('fileContentMismatch')
+            ))
+          }
+        }
+        
+        // For document types, we've validated the signature
+        // For images/videos, additional validation is done above
+        return Promise.resolve(true)
       }
       
-      // Default: allow if not dangerous
+      // Default: allow if not dangerous (but still validate signature for security)
+      if (extension) {
+        const signatureResult = await this.validateFileSignature(file, [extension])
+        if (!signatureResult.valid && !signatureResult.reason.includes('ZIP')) {
+          // Allow if signature check failed but it's not a critical security issue
+          // (some file types may not have detectable signatures)
+          console.warn('File signature validation warning:', signatureResult.reason)
+        }
+      }
+      
       return Promise.resolve(true);
     },
     getImageDimensions(file) {
