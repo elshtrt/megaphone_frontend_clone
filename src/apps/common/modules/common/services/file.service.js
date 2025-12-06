@@ -157,3 +157,15 @@ export function getFreshFileUrl(fileId, organizationId) {
   return httpService.get(`${ENDPOINT}/url/${organizationId}/${fileId}`);
 }
 
+export function listCloudFiles(organizationId, params = {}) {
+  return httpService.get(`${ENDPOINT}/list-cloud/${organizationId}`, params);
+}
+
+export function registerCloudFile(organizationId, data) {
+  return httpService.post(`${ENDPOINT}/register-cloud/${organizationId}`, data);
+}
+
+export function getFileStatus(fileId) {
+  return httpService.get(`${ENDPOINT}/status/${fileId}`);
+}
+

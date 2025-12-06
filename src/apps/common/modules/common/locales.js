@@ -1,8 +1,27 @@
 
 const en = { 
-
+  selectFromCloud: 'Select from Cloud',
+  noFilesFound: 'No files found in cloud',
+  select: 'Select',
+  loadMore: 'Load More',
+  registeringFile: 'Registering file...',
+  fileSize: 'File Size',
+  lastModified: 'Last Modified',
+  encrypting: 'Encrypting...',
+  ready: 'Ready',
+  encryptionFailed: 'Encryption failed'
 }
 const he = {
+  selectFromCloud: 'בחר מהענן',
+  noFilesFound: 'לא נמצאו קבצים בענן',
+  select: 'בחר',
+  loadMore: 'טען עוד',
+  registeringFile: 'מרשם קובץ...',
+  fileSize: 'גודל קובץ',
+  lastModified: 'תאריך שינוי אחרון',
+  encrypting: 'מצפין...',
+  ready: 'מוכן',
+  encryptionFailed: 'הצפנה נכשלה'
 }
 const heF = {
   ...he,

@@ -126,6 +126,12 @@
               labelholder="organizationLocales.useSignedUrls" 
               v-model="organizationToEdit.storage.useSignedUrls"
             />
+            <FormInput 
+              type="select" 
+              labelholder="organizationLocales.videoEncodingPreset"
+              v-model="organizationToEdit.storage.videoEncodingPreset"
+              :items="videoEncodingPresetOptions"
+            />
           </div>
         </div>
         
@@ -436,6 +442,14 @@ export default {
     allClientAppsNames() {
       return [...ClientApps.map(c => c.name), {label: '- None -', value: ''}];
     },
+    videoEncodingPresetOptions() {
+      return [
+        { label: this.$t('organizationLocales.videoEncodingPreset720p'), value: '720p' },
+        { label: this.$t('organizationLocales.videoEncodingPreset1080p'), value: '1080p' },
+        { label: this.$t('organizationLocales.videoEncodingPresetAuto'), value: 'auto' },
+        { label: this.$t('organizationLocales.videoEncodingPresetPassthrough'), value: 'passthrough' }
+      ]
+    },
     
     didChange() {
       return JSON.stringify(this.organizationToEdit) !== JSON.stringify(this.itemBeforeEdit);
@@ -610,8 +624,12 @@ export default {
             this.$set(org, 'storage', {
               imagesBucketConfig: '',
               videosBucketConfig: '',
-              useSignedUrls: undefined
+              useSignedUrls: undefined,
+              videoEncodingPreset: '720p' // Default to 720p for backward compatibility
             })
+          } else if (!org.storage.videoEncodingPreset) {
+            // Set default if preset is missing
+            this.$set(org.storage, 'videoEncodingPreset', '720p')
           }
         }
       }

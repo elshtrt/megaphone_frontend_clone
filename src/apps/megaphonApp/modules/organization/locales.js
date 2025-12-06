@@ -43,6 +43,11 @@ const en = {
     "videosBucketConfig": "Videos bucket config",
     "useSignedUrls": "Use signed URLs for CloudFront",
     "bucketConfigPlaceholder": "e.g., 'hot-stream', 'yes'",
+    "videoEncodingPreset": "Video encoding preset",
+    "videoEncodingPreset720p": "720p (1 Mbps)",
+    "videoEncodingPreset1080p": "1080p (2.5 Mbps)",
+    "videoEncodingPresetAuto": "Auto (MediaConvert optimized)",
+    "videoEncodingPresetPassthrough": "Same as input file (preserve original quality)",
     // "orgRoles": {
     //   "creator": "Creator",
     //   "admin": "Admin",
@@ -126,6 +131,11 @@ const he = {
     "videosBucketConfig": "תצורת bucket לוידאו",
     "useSignedUrls": "השתמש ב-URLs חתומים ל-CloudFront",
     "bucketConfigPlaceholder": "לדוגמה: 'hot-stream', 'yes'",
+    "videoEncodingPreset": "פרסט קידוד וידאו",
+    "videoEncodingPreset720p": "720p (1 Mbps)",
+    "videoEncodingPreset1080p": "1080p (2.5 Mbps)",
+    "videoEncodingPresetAuto": "אוטומטי (מותאם על ידי MediaConvert)",
+    "videoEncodingPresetPassthrough": "זהה לקובץ המקור (שמור על איכות מקורית)",
     // "orgRoles": {
     //   "creator": "יוצר",
     //   "admin": "אדמין",

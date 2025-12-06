@@ -8,12 +8,20 @@
     </div>
     <p class="p-like flex align-center" v-else-if="!fileToShow && !isLoading" @click="clickInput">{{$t('clickToUploadFile')}}</p>
     <p class="p-like flex align-center ltr text-end" v-else-if="isLoading" @click="clickInput">{{loadingMsg? loadingMsg : $t('loading') + '...'}}</p>
-    <a class="p-like flex align-center" v-else target="_blanc" :href="fileToShow" :title="valToShow.name || valToShow.title">{{valToShow.name || valToShow.title}}</a>
-    <div class="buttons-container flex column space-between height-all gap10">
+    <div v-else class="p-like flex align-center gap10">
+      <a target="_blanc" :href="fileToShow" :title="valToShow.name || valToShow.title">{{valToShow.name || valToShow.title}}</a>
+      <span v-if="fileStatus" class="file-status" :class="`status-${fileStatus}`">
+        <MiniLoader v-if="fileStatus === 'inQ' || fileStatus === 'process'" class="status-loader"/>
+        <span v-if="fileStatus === 'inQ' || fileStatus === 'process'">{{$t('encrypting')}}</span>
+        <span v-else-if="fileStatus === 'done'" class="status-success">✓ {{$t('ready')}}</span>
+        <span v-else-if="fileStatus === 'failed'" class="status-error">✗ {{$t('encryptionFailed')}}</span>
+      </span>
+    </div>
+    <div class="buttons-container flex row align-center justify-center gap10">
       <input type="file" ref="inputEl" hidden @change="uploadFile" :accept="accept"/>
       <template v-if="!isLoading">
-        <div v-if="fileToShow" class="text-ph"></div>
         <button @click.prevent.stop="clickInput" class="btn big primary_">{{$t('chooseFile')}}</button>
+        <button v-if="enableCloudSelection" @click.prevent.stop="openCloudBrowser" class="btn big secondary_">{{$t('selectFromCloud')}}</button>
         <button v-if="fileToShow" @click.prevent.stop="clear" :title="$t('clear')" class="btn clear underline width-content danger_ round_">
           <!-- <div v-html="svgs.x" class="svg-parrent"></div> -->
           {{$t('clear')}}
@@ -23,17 +31,30 @@
         <MiniLoader/>
       </div>
     </div>
+    
+    <!-- Cloud File Browser Modal -->
+    <div v-if="showCloudBrowser" class="cloud-browser-modal" @click.self="closeCloudBrowser">
+      <CloudFileBrowser
+        :organizationId="uploadFolderName"
+        :parentData="parentData"
+        :sectionName="sectionName"
+        :fieldName="fieldName"
+        @file-selected="onCloudFileSelected"
+        @close="closeCloudBrowser"
+      />
+    </div>
   </div>
 </template>
 
 <script>
-import { fixFileSrcToThumbnail, uploadFileToServer, chunkUploadFileToServer } from '../../services/file.service';
+import { fixFileSrcToThumbnail, uploadFileToServer, chunkUploadFileToServer, getFileStatus } from '../../services/file.service';
 import { alertService } from '@/apps/common/modules/common/services/alert.service';
 import MiniLoader from '../MiniLoader.vue';
+import CloudFileBrowser from './CloudFileBrowser.vue';
 import { Utils } from '../../services/util.service';
 import { getSvgs } from '@/assets/images/svgs';
 export default {
-  components: { MiniLoader },
+  components: { MiniLoader, CloudFileBrowser },
   name: 'FileUploader',
   props: {
     value: [Object, String], // { src, title },
@@ -47,13 +68,28 @@ export default {
     parentData: [Object],
     onupload: [Function],
     rootItem: [Object],
+    enableCloudSelection: {
+      type: Boolean,
+      default: false
+    },
+    sectionName: {
+      type: String,
+      default: ''
+    },
+    fieldName: {
+      type: String,
+      default: ''
+    }
   },
   data() {
     return {
       isLoading: false,
       previewSrc: '',
       loadingMsg: '',
-      imageLoading: false
+      imageLoading: false,
+      showCloudBrowser: false,
+      fileStatus: null, // 'inQ', 'process', 'done', 'failed'
+      statusPollInterval: null
     }
   },
   computed: {
@@ -84,7 +120,23 @@ export default {
       if (newVal && this.viewAsImg) {
         this.imageLoading = true
       }
+    },
+    value: {
+      handler() {
+        // When value changes, check if we need to start/stop polling
+        this.checkAndStartPolling()
+      },
+      immediate: true,
+      deep: true
     }
+  },
+  mounted() {
+    // Check if we need to start polling when component mounts
+    this.checkAndStartPolling()
+  },
+  beforeDestroy() {
+    // Stop polling when component is destroyed
+    this.stopStatusPolling()
   },
   methods: {
     fixFileSrcToThumbnail,
@@ -378,7 +430,94 @@ export default {
     clear() {
       this.previewSrc = ''
       this.imageLoading = false
+      this.fileStatus = null
+      this.stopStatusPolling()
       this.$emit('input', this.onlySrc? '' : {});
+    },
+    openCloudBrowser() {
+      this.showCloudBrowser = true
+    },
+    closeCloudBrowser() {
+      this.showCloudBrowser = false
+    },
+    onCloudFileSelected(file) {
+      // Handle cloud file selection (same format as upload)
+      this.previewSrc = file.src || ''
+      const newVal = { 
+        name: file.name, 
+        title: file.name, 
+        type: file.type, 
+        src: file.src, 
+        fileId: file.fileId,
+        status: file.status
+      }
+      this.fileStatus = file.status || null
+      if (this.onupload) this.onupload(this.onlySrc? newVal.src : newVal)
+      this.$emit('input', this.onlySrc? newVal.src : newVal)
+      this.closeCloudBrowser()
+      
+      // Start polling if status is 'inQ' or 'process'
+      if (file.fileId && (file.status === 'inQ' || file.status === 'process')) {
+        this.startStatusPolling(file.fileId)
+      }
+    },
+    async startStatusPolling(fileId) {
+      // Stop any existing polling
+      this.stopStatusPolling()
+      
+      // Poll every 3 seconds
+      this.statusPollInterval = setInterval(async () => {
+        try {
+          const response = await getFileStatus(fileId)
+          this.fileStatus = response.status
+          
+          // Stop polling if encryption is done or failed
+          if (response.status === 'done' || response.status === 'failed') {
+            this.stopStatusPolling()
+            
+            // Update the value with new status
+            if (this.value && typeof this.value === 'object') {
+              const updatedVal = { ...this.value, status: response.status }
+              this.$emit('input', this.onlySrc? updatedVal.src : updatedVal)
+            }
+            
+            // Show error toast if failed
+            if (response.status === 'failed') {
+              alertService.toast({
+                type: 'danger',
+                msg: response.error || this.$t('encryptionFailed') || 'Encryption failed'
+              })
+            }
+          }
+        } catch (err) {
+          console.error('Error polling file status:', err)
+          // Continue polling even on error (might be temporary network issue)
+        }
+      }, 3000) // Poll every 3 seconds
+    },
+    stopStatusPolling() {
+      if (this.statusPollInterval) {
+        clearInterval(this.statusPollInterval)
+        this.statusPollInterval = null
+      }
+    },
+    checkAndStartPolling() {
+      // Check if we have a fileId and should start polling
+      if (this.value && typeof this.value === 'object' && this.value.fileId) {
+        const status = this.value.status || this.fileStatus
+        if (status === 'inQ' || status === 'process') {
+          this.fileStatus = status
+          this.startStatusPolling(this.value.fileId)
+        } else if (status) {
+          this.fileStatus = status
+        }
+      } else {
+        // No fileId or status is done/failed - stop polling
+        this.stopStatusPolling()
+        if (!this.value || (typeof this.value === 'object' && !this.value.fileId)) {
+          this.fileStatus = null
+        }
+      }
     }
   }
 }
@@ -386,6 +525,39 @@ export default {
 
 <style lang="scss">
 @import '@/assets/styles/global/index';
+
+.file-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.9em;
+  
+  .status-loader {
+    width: 14px;
+    height: 14px;
+  }
+  
+  &.status-inQ,
+  &.status-process {
+    color: var(--clr-primary, #007bff);
+  }
+  
+  &.status-done {
+    color: var(--clr-success, #28a745);
+    
+    .status-success {
+      font-weight: 500;
+    }
+  }
+  
+  &.status-failed {
+    color: var(--clr-danger, #dc3545);
+    
+    .status-error {
+      font-weight: 500;
+    }
+  }
+}
 .file-uploader-input {
   .img-container {
     position: relative;
@@ -414,6 +586,7 @@ export default {
   .buttons-container {
     min-width: em(110px);
     flex-shrink: 0;
+    flex-wrap: wrap;
   }
   .loader-wrapper {
     display: flex;
@@ -444,5 +617,19 @@ export default {
   .text-ph, .clear {
     height: 1em;
   }
+}
+
+.cloud-browser-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
 }
 </style>

@@ -180,16 +180,6 @@ export default {
                 props: {
                   accept: 'video/*'
                 }
-              },
-              {
-                title: 'תמונה לוידאו',
-                type: 'SELECTIONWITHIMAGE',
-                fieldName: 'previewImage'
-              },
-              {
-                title: 'קרדיט',
-                type: 'TEXT',
-                fieldName: 'videoCredit'
               }
             ]
           };

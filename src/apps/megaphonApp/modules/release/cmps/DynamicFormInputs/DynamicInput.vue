@@ -253,8 +253,24 @@ export default {
                                this.basePath?.toLowerCase().includes('video');
           
           const acceptValue = acceptFromFilter || propsToPass.accept || (isVideoField ? 'video/*' : '');
+          
+          // Enable cloud selection for encrypted videos section
+          const isEncryptedVideosSection = this.basePath?.includes('encryptedVideos') || 
+                                           this.parentField?.fieldName === 'encryptedVideos';
+          const enableCloudSelection = isEncryptedVideosSection && isVideoField;
+          
           // Put accept AFTER propsToPass spread to ensure it takes precedence
-          this.propsToPass = { ...propsToPass, accept: acceptValue, uploadFolderName: this.organization._id, parentData: {col: 'release', _id: this.release._id}, onupload: file => _appendNewFile(file), rootItem: this.release };
+          this.propsToPass = { 
+            ...propsToPass, 
+            accept: acceptValue, 
+            uploadFolderName: this.organization._id, 
+            parentData: {col: 'release', _id: this.release._id}, 
+            onupload: file => _appendNewFile(file), 
+            rootItem: this.release,
+            enableCloudSelection: enableCloudSelection,
+            sectionName: enableCloudSelection ? 'encryptedVideos' : '',
+            fieldName: enableCloudSelection ? 'encryptedVideos' : ''
+          };
           break;
         case 'IMAGE':
           this.cmpName = 'ImageCrop';
