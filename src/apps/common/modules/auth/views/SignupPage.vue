@@ -25,6 +25,24 @@ import { Utils } from '../../common/services/util.service';
 
 export default {
   name: 'SignupPage',
+  async created() {
+    // Check if user is already logged in
+    let loggedUser = this.$store.getters['auth/loggedUser']
+    if (!loggedUser) {
+      // Try to fetch user info in case it's not loaded yet
+      try {
+        await this.$store.dispatch('auth/getUserInfo')
+        loggedUser = this.$store.getters['auth/loggedUser']
+      } catch (e) {
+        // User is not logged in, continue to signup page
+      }
+    }
+    
+    // If user is logged in, redirect to home page
+    if (loggedUser) {
+      this.$router.push(this.$route.query.endpoint || this.$store.getters['auth/redirectPage'] || '/')
+    }
+  },
   data() {
     return {
       user: accountService.getEmptyAccount(),

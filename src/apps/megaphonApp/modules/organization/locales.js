@@ -1,3 +1,5 @@
+import { organizationLocales as commonOrganizationLocales } from '../../../common/modules/organization/locales'
+
 const en = {
   "organizationLocales": {
     "organization": "Organization",
@@ -48,14 +50,15 @@ const en = {
     "videoEncodingPreset1080p": "1080p (2.5 Mbps)",
     "videoEncodingPresetAuto": "Auto (MediaConvert optimized)",
     "videoEncodingPresetPassthrough": "Same as input file (preserve original quality)",
-    // "orgRoles": {
-    //   "creator": "Creator",
-    //   "admin": "Admin",
-    //   "producer": "Producer",
-    //   "user": "User",
-    //   "client": "Watch only",
-    //   "developer": "Developer"
-    // },
+    "orgRoles": {
+      ...commonOrganizationLocales.en.organizationLocales.orgRoles,
+      "creator": "Creator",
+      "admin": "Admin",
+      "producer": "Producer",
+      "user": "User",
+      "client": "Watch only",
+      "developer": "Developer"
+    },
     "alerts": {
       "confirmRemove": "Are you sure you want to remove this organization?",
       "removeSuccess": "Organization removed successfully",
@@ -136,14 +139,15 @@ const he = {
     "videoEncodingPreset1080p": "1080p (2.5 Mbps)",
     "videoEncodingPresetAuto": "אוטומטי (מותאם על ידי MediaConvert)",
     "videoEncodingPresetPassthrough": "זהה לקובץ המקור (שמור על איכות מקורית)",
-    // "orgRoles": {
-    //   "creator": "יוצר",
-    //   "admin": "אדמין",
-    //   "producer": "מפיץ",
-    //   "user": "משתמש",
-    //   "client": "צפיה",
-    //   "developer": "מפתח"
-    // },
+    "orgRoles": {
+      ...commonOrganizationLocales.he.organizationLocales.orgRoles,
+      "creator": "יוצר",
+      "admin": "אדמין",
+      "producer": "מפיץ",
+      "user": "משתמש",
+      "client": "צפיה",
+      "developer": "מפתח"
+    },
     "alerts": {
       "confirmRemove": "האם אתה בטוח שאתה רוצה למחוק את הארגון?",
       "removeSuccess": "ארגון נמחק בהצלחה",

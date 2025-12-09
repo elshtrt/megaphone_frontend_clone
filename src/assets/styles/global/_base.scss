@@ -15,16 +15,7 @@ input, select, textarea {
     // min-height: em(25px);
   }
   // min-height: em(25px);
-  .actual-input {
-    &:not(.phone-input) {
-      $borderColor: rgba(128, 128, 128, 0.5);
-      // background-color: var(--clr-1); // rgba(0, 0, 0, 0.01)
-      // color: var(--clr-0);
-      border: em(1px) solid $borderColor;
-      border-radius: em(3px);
-      overflow: hidden;
-    }
-  }
+  // Note: .actual-input:not(.phone-input) styles moved to FormInput.vue to prevent duplication
 }
 // input, select, textarea, .form-input .head, .form-input .drop-down_ {
 //   background-color: var(--clr-1) !important; // rgba(0, 0, 0, 0.01)

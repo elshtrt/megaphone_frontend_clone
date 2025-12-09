@@ -291,6 +291,7 @@ export default {
       position: relative;
       @media (min-width: $small-screen-break) {
         padding-inline-start: 0;
+        gap: 10px;
       }
     }
 

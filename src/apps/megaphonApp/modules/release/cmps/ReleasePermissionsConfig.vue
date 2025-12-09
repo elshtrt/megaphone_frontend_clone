@@ -12,8 +12,12 @@
           type="checkbox" 
           :labelholder="'releaseLocales.require2FAForEncryptedVideos'"
           :value="isEncryptedVideos2FAEnabled"
+          :disabled="isReleaseLevel2FAEnabled"
           @input="val => updateEncryptedVideos2FA(val)"
         />
+        <p v-if="isReleaseLevel2FAEnabled" class="helper-text" style="font-size: 0.85em; color: var(--clr-0-d-40);">
+          {{$t('releaseLocales.releaseLevel2FAIncludesAllSections')}}
+        </p>
       </div>
       
       <!-- User Permissions for Encrypted Videos Section -->
@@ -36,8 +40,12 @@
         type="checkbox" 
         :labelholder="'releaseLocales.require2FAForRelease'"
         :value="isReleaseLevel2FAEnabled"
+        :disabled="isEncryptedVideos2FAEnabled"
         @input="val => updateReleaseLevel2FA(val)"
       />
+      <p v-if="isEncryptedVideos2FAEnabled" class="helper-text" style="font-size: 0.85em; color: var(--clr-0-d-40);">
+        {{$t('releaseLocales.sectionLevel2FAIsMoreSpecific')}}
+      </p>
     </div>
   </div>
 </template>
@@ -87,15 +95,25 @@ export default {
   },
   methods: {
     updateEncryptedVideos2FA(enabled) {
+      // Prevent action if release-level 2FA is enabled
+      if (this.isReleaseLevel2FAEnabled) {
+        return
+      }
+      
       const updatedData = {
         require2FAConfig: { ...this.release.require2FAConfig }
       }
       
+      // Initialize sections array if it doesn't exist
+      if (!updatedData.require2FAConfig) {
+        updatedData.require2FAConfig = {}
+      }
       if (!updatedData.require2FAConfig.sections) {
         updatedData.require2FAConfig.sections = []
       }
       
       if (enabled) {
+        // Section-level 2FA: Set level to 'section' and clear any release-level config
         updatedData.require2FAConfig.level = 'section'
         const existingSection = updatedData.require2FAConfig.sections.find(
           s => s.sectionName === 'encryptedVideos'
@@ -156,12 +174,27 @@ export default {
     },
     
     updateReleaseLevel2FA(enabled) {
+      // Prevent action if section-level 2FA is enabled
+      if (this.isEncryptedVideos2FAEnabled && !enabled) {
+        return
+      }
+      
       const updatedData = {
         require2FAConfig: { ...this.release.require2FAConfig }
       }
       
+      // Initialize require2FAConfig if it doesn't exist
+      if (!updatedData.require2FAConfig) {
+        updatedData.require2FAConfig = {}
+      }
+      
       if (enabled) {
+        // Release-level 2FA: Set level to 'release' and clear any section-level config
         updatedData.require2FAConfig.level = 'release'
+        // Clear section-level configs since release-level covers everything
+        if (updatedData.require2FAConfig.sections) {
+          updatedData.require2FAConfig.sections = []
+        }
       } else {
         updatedData.require2FAConfig.level = 'none'
       }

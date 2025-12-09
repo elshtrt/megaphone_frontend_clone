@@ -96,7 +96,7 @@
                         :key="role"
                         class="role-badge"
                       >
-                        {{role}}
+                        {{getRoleTranslation(role)}}
                       </span>
                       <span v-if="!getUserOrgRoles(user).length" class="no-roles">-</span>
                     </div>
@@ -208,6 +208,16 @@ export default {
         org._id?.toString() === this.organizationId.toString()
       )
       return org?.roles || []
+    },
+    
+    getRoleTranslation(role) {
+      // Try to translate the role, fallback to role name if translation not found
+      const translation = this.$t(`organizationLocales.orgRoles.${role}`)
+      // If translation returns the key itself, it means translation wasn't found
+      if (translation === `organizationLocales.orgRoles.${role}`) {
+        return role // Fallback to English role name
+      }
+      return translation
     },
     
     formatMobile(user) {
@@ -419,7 +429,7 @@ export default {
     overflow: hidden;
     
     .modal-header {
-      padding: 1.5em 2.5em;
+      padding: 1.5em 0;
       border-bottom: 1px solid var(--clr-0-l-90, #e0e0e0);
       background: var(--clr-1, #ffffff);
       flex-shrink: 0;
@@ -480,7 +490,7 @@ export default {
       .users-table-container {
         flex: 1;
         overflow: auto;
-        padding: 1.5em 2.5em;
+        padding: 1.5em 0 2.5em 0;
         background: var(--clr-1, #ffffff);
         min-height: 0; // Important for flex children with overflow
       }
@@ -648,11 +658,9 @@ export default {
     }
     
     .modal-footer {
-      padding: 1.5em 2.5em;
-      border-top: 1px solid var(--clr-0-l-90, #e0e0e0);
+      padding: 0.5em 2.5em 0.5em 2.5em;
       background: transparent;
       flex-shrink: 0;
-      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
       margin-top: auto; // Ensure footer stays at bottom
       z-index: 10; // Ensure footer is above content
       display: flex;

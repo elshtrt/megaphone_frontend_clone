@@ -77,7 +77,7 @@
       >
         <div v-if="isOpen" @click="autoCloseSelect" class="blur"></div>
         <div @click="isOpen = !isOpen" class="head" >
-          <div class="flex align-center gap10 actual-input">
+          <div class="flex align-center gap10 actual-input logohead">
             <div class="head-content">
               <template v-if="componentType === 'multiselect'">
                 <input type="text" v-if="showVals" v-model="valsFilterStr" :placeholder="$t(placeholder || labelholder || 'search')" @keydown.enter.stop.prevent="addNewValToMultiSelect" @click.stop="isOpen = true"/>
@@ -398,7 +398,10 @@ export default {
 
   &.form-input-checkbox {
     &.has-label {
-      flex-direction: row-reverse;
+      flex-direction: row-reverse; // Reverse order so checkbox appears before label
+      justify-content: flex-end; // Align to start (left) when using row-reverse
+      align-items: flex-start; // Align to start (top-left)
+      gap: em(8px); // Add small gap between checkbox and label
     }
     input {
       // width: em(15px);
@@ -406,6 +409,9 @@ export default {
     }
     .input {
       border: none;
+    }
+    .label {
+      align-items: flex-start; // Align label content to start
     }
   }
   // &.form-input-checkbox, &.form-input-radio {
@@ -429,9 +435,12 @@ export default {
     }
     .actual-input {
       height: 100%;
-      // border: em(1px) solid $borderColor;
-      // border-radius: em(3px);
-      // overflow: hidden;
+      &:not(.phone-input):not(.logohead) {
+        $borderColor: rgba(128, 128, 128, 0.5);
+        border: em(1px) solid $borderColor;
+        border-radius: em(3px);
+        overflow: hidden;
+      }
       &:not(.no-pad) {
         padding: em(5px);
       }

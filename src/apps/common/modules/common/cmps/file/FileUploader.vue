@@ -863,7 +863,7 @@ export default {
   }
   .p-like {
     // width: em(200px);
-    width: em(160px);
+    // width: em(160px);
     overflow: hidden;
     text-overflow: ellipsis;
   }
