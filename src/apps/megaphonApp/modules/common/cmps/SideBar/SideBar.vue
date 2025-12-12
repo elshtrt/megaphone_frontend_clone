@@ -232,6 +232,7 @@ export default {
         overflow-y: auto;
         overflow-x: unset;
         flex: 1;
+        justify-content: start;
         // height: 0px;
         // flex-grow: 1;
         // overflow-y: auto;
@@ -288,8 +289,11 @@ export default {
           color: var(--clr-1);
         }
       }
+      .organization-list~.nav-item-preview {
+          padding-block-start: 20px;
+        }
       .nav-item-preview {
-  
+
         .toggle-arrow {
           transition: 0.3s;
           width: 0.7em;
@@ -372,11 +376,10 @@ export default {
       }
     }
 
-    // .organization-list {
-    //   >*:not(:last-child) {
-    //     // border-bottom: 1px solid rgba(128, 128, 128, 0.5);
-    //   }
-    // }
+    .organization-list {
+      flex-grow: 0;
+      min-height: fit-content;
+    }
    
     .blur, .toggle-btn {
       display: none;
