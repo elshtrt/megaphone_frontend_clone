@@ -208,7 +208,7 @@ export default {
     min-width: 500px;
     max-height: 80vh;
     overflow-y: auto;
-    padding: em(30px);
+    
     .simple-form {
       width: fit-content;
     }
