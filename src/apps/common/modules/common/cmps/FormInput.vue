@@ -77,7 +77,7 @@
       >
         <div v-if="isOpen" @click="autoCloseSelect" class="blur"></div>
         <div @click="isOpen = !isOpen" class="head" >
-          <div class="flex align-center gap10 actual-input logohead">
+          <div class="flex align-center gap10 actual-input">
             <div class="head-content">
               <template v-if="componentType === 'multiselect'">
                 <input type="text" v-if="showVals" v-model="valsFilterStr" :placeholder="$t(placeholder || labelholder || 'search')" @keydown.enter.stop.prevent="addNewValToMultiSelect" @click.stop="isOpen = true"/>
@@ -435,7 +435,7 @@ export default {
     }
     .actual-input {
       height: 100%;
-      &:not(.phone-input):not(.logohead) {
+      &:not(.phone-input) {
         $borderColor: rgba(128, 128, 128, 0.5);
         border: em(1px) solid $borderColor;
         border-radius: em(3px);
