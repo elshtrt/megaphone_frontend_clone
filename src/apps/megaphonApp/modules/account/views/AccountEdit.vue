@@ -154,7 +154,7 @@ export default {
     },
     close() {
       if (this.isNested) return;
-      this.$router.push({ name: 'AccountPage', params: { organizationId: this.$route.params.organizationId } })
+      this.$router.push({ name: 'AccountPage', params: { organizationId: this.$route.params.organizationId }, query: { roleType: this.$route.query.roleType } });
     },
 
     getOrgName(orgId) {
@@ -187,7 +187,6 @@ export default {
   },
   created() {
     this.getAccount();
-    // this.getAllOrgs();
   },
   watch: {
     '$route.params.id'() {
@@ -218,9 +217,9 @@ export default {
       max-width: 95vw;
       padding: em(20px);
     }
-    .form-input-checkbox {
-      // flex-direction: row-reverse;
-    }
+    // .form-input-checkbox {
+    //   // flex-direction: row-reverse;
+    // }
     .mailing-section {
       .form-input-checkbox {
         // flex-direction: row-reverse;

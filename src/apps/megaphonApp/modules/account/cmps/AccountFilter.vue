@@ -7,11 +7,11 @@
       </div>
     </div>
     <div v-if="(organizationId === '-1') && (isUserCurrOrgAdmin || isAdmin)" class="flex gap20 align-center justify-end width-all">
-      <router-link :to=" {name: 'AccountEdit', params: { organizationId: organizationId } }"><button class="flex align-center gap10"><span class="flex align-center bold">+<div v-html="svgs.person" class="svg-parrent"></div></span><span>{{$t('addNew')}}</span></button></router-link>
+      <router-link :to=" {name: 'AccountEdit', params: { organizationId: organizationId }, query: { roleType: $route.query.roleType } }"><button class="flex align-center gap10"><span class="flex align-center bold">+<div v-html="svgs.person" class="svg-parrent"></div></span><span>{{$t('addNew')}}</span></button></router-link>
       <button class="hover-pop flex" @click.stop.prevent="getAllAccounts()" :to="{name: 'AccountPage'}">{{$t('accountLocales.viewAllAccounts')}}</button>
     </div>
     <div class="flex gap20" v-else>
-      <router-link :to=" {name: 'AccountEdit', params: { organizationId: organizationId } }"><button class="flex align-center gap10"><span class="flex align-center bold">+<div v-html="svgs.person" class="svg-parrent"></div></span><span>{{$t('addNew')}}</span></button></router-link>
+      <router-link :to=" {name: 'AccountEdit', params: { organizationId: organizationId }, query: { roleType: $route.query.roleType } }"><button class="flex align-center gap10"><span class="flex align-center bold">+<div v-html="svgs.person" class="svg-parrent"></div></span><span>{{$t('addNew')}}</span></button></router-link>
       <InviteAccountModal/>
     </div>
   </form>

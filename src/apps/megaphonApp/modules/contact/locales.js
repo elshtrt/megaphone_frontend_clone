@@ -35,7 +35,7 @@ const  en = {
 const he = {
   "contactLocales": {
     "contact": "איש קשר",
-    "contacts": "אנשי קשר",
+    "contacts": "אנשי קשר להפצה",
     "contactName": "שם איש קשר",
     "role": "תפקיד",
     "companyName": "גוף תקשורת",
@@ -71,10 +71,11 @@ const heF = {
   ...he,
   contactLocales: {
     ...he.contactLocales,
-    alerts: {
-      ...he.contactLocales.alerts,
-      "confirmRemove": "האם את בטוחה שאת רוצה למחוק את איש הקשר?",
-    }
+    "contacts": "אנשי קשר להפצה",
+    "contact": "איש קשר להפצה",
+    "contactName": "שם איש קשר",
+    alerts: he.contactLocales.alerts,
+    uploadFileTooltipMsg: `יש להעלות קובץ אקסל, בפורמט:`,
   }
 }
 export const contactLocales = {

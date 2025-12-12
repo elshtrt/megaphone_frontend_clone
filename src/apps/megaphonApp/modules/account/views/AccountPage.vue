@@ -3,6 +3,7 @@
     <h2 class="inner-page-sub-header">{{$t(queryRoleType === 'watchOnly' ? 'accountLocales.mediaAccounts' : 'accountLocales.accounts')}}</h2>
     <ItemSearchList
       class="height-all table-like-list"
+      :key="queryRoleType"
       :itemsData="allAccountData"
       :initFilterBy="filterBy"
       @filter="getAllAccounts"
@@ -145,15 +146,19 @@ export default {
   },
   watch: {
     organizationId() {
-      this.$store.commit('account/resetFilter');
+      this.$store.commit('account/setFilterBy', { organizationId: this.organizationId });
       this.getAllAccounts();
     },
-    queryRoleType() {
-      this.$store.commit('account/resetFilter');
+    '$route.query.roleType'(newRoleType) {
+      this.$store.commit('account/setFilterBy', { filterBy: { roleType: newRoleType } });
+      this.getAllAccounts();
     }
   },
   created() {
-    this.getAllAccounts()
+    if (this.$route.query.roleType) {
+      this.$store.commit('account/setFilterBy', { filterBy: { roleType: this.$route.query.roleType } });
+    }
+    this.getAllAccounts();
     evManager.on('get-all-accounts', this.onGetAllAccounts);
     evManager.on('approveAccount', this.approveAccount);
   },

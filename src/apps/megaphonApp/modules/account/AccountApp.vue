@@ -17,6 +17,11 @@ import AccountPage from './views/AccountPage.vue'
 
 export default {
   name: 'AccountApp',
+  data() {
+    return {
+      prevRoleType: null
+    }
+  },
   computed: {
     isLoading() {
       return this.$store.getters['account/isLoading']
@@ -25,9 +30,21 @@ export default {
       return this.$route.meta.isModal
     }
   },
+  watch: {
+    isModalRoute: {
+      immediate: true,
+      handler(isModal) {
+        if (isModal) {
+          this.prevRoleType = this.$route.query.roleType;
+        } else {
+          this.prevRoleType = null;
+        }
+      }
+    }
+  },
   methods: {
     closeModal() {
-      this.$router.push({ name: 'AccountPage', params: { organizationId: this.$route.params.organizationId } })
+      this.$router.push({ name: 'AccountPage', params: { organizationId: this.$route.params.organizationId }, query: { roleType: this.prevRoleType } });
     }
   },
   components: {

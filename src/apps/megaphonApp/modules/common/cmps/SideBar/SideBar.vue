@@ -24,8 +24,7 @@
                 </DropDiv>
               </router-link> -->
               <CostumeNavBar style="border-bottom:0 !important" :baseRoute="{ name: 'ReleasePage', params: { organizationId: org._id } }" :routeRoles="['producer', 'admin']" :beforeSvg="svgs.tv"/>
-              <!-- <router-link v-if="isRoleInOrg('producer')" class="nav-list-item inner-list-item" :to="{ name: 'ContactPage', params: { organizationId: org._id } }"><span class="hover-pop flex align-center gap10"><div v-html="svgs.envelope" class="svg-parrent"></div>{{$t('accountLocales.mediaAccounts')}}</span></router-link>
-              <router-link v-if="isRoleInOrg('producer')" class="nav-list-item inner-list-item" :to="{ name: 'AccountPage', params: { organizationId: org._id } }"><span class="hover-pop flex align-center gap10"><div v-html="svgs.contacts" class="svg-parrent"></div>{{$t('accountLocales.accounts')}}</span></router-link> -->
+              
               <router-link v-if="isRoleInOrg('producer')" class="nav-list-item inner-list-item" :to="{ name: 'ContactPage', params: { organizationId: org._id } }"><span class="hover-pop flex align-center gap10"><div v-html="svgs.contacts" class="svg-parrent"></div>{{$t('contactLocales.contacts')}}</span></router-link>
               <div class="system-nav" v-if="isRoleInOrg('producer')" :class="{opened_: showOrgSystemNav}">
                 <div class="nav-list-item flex align-center space-between gap10 clr-4" @click="showOrgSystemNav = !showOrgSystemNav">
@@ -33,7 +32,7 @@
                   <div class="svg-parrent toggle-arrow" :class="{toggled: showOrgSystemNav}" v-html="svgs.toggleArrow"></div>
                 </div>
                 <div class="flex column" v-if="showOrgSystemNav">
-                  <router-link v-if="isRoleInOrg('producer') && org.requireAuth" class="nav-list-item inner-list-item" :to="{ name: 'AccountPage', params: { organizationId: org._id }, query: { roleType: 'watchOnly' } }"><span class="hover-pop flex align-center gap10"><div v-html="svgs.envelope" class="svg-parrent"></div>{{$t('accountLocales.mediaAccounts')}}</span></router-link>
+                  <router-link v-if="isRoleInOrg('producer')" class="nav-list-item inner-list-item" :to="{ name: 'AccountPage', params: { organizationId: org._id }, query: { roleType: 'watchOnly' } }"><span class="hover-pop flex align-center gap10"><div v-html="svgs.envelope" class="svg-parrent"></div>{{$t('accountLocales.mediaAccounts')}}</span></router-link>
                   <router-link v-if="isRoleInOrg('producer')" class="nav-list-item inner-list-item" :to="{ name: 'AccountPage', params: { organizationId: org._id }, query: { roleType: 'producerAndAdmin' } }"><span class="hover-pop flex align-center gap10"><div v-html="svgs.key" class="svg-parrent"></div>{{$t('accountLocales.accounts')}}</span></router-link>
                   <router-link v-if="isRoleInOrg('producer') && org.restrictVideos" class="nav-list-item inner-list-item" :to="{ name: 'StatsPage', params: { organizationId: org._id } }"><span class="hover-pop flex align-center gap10"><div v-html="svgs.stats" class="svg-parrent"></div>{{$t('statsLocales.stats')}}</span></router-link>
                   <router-link v-if="isRoleInOrg('producer')" class="nav-list-item inner-list-item" :to="{ name: 'OrganizationEdit', params: { id: org._id } }"><span class="hover-pop flex align-center gap10"><div v-html="svgs.organization" class="svg-parrent"></div>{{$t(org.type === 'musicArtist' ? 'musicArtistLocales.artistSettings' : 'organizationLocales.organizationSettings')}}</span></router-link>
@@ -317,11 +316,11 @@ export default {
         //   }
         // }
         
-        &:not(.selected):not(.system-nav) {
-          // background-color: rgba(0, 0, 0, 0.075);
-          // background-color: var(--clr-1-d-20);
-          // background-color: var(--clr-3);
-        }
+        // &:not(.selected):not(.system-nav) {
+        //   // background-color: rgba(0, 0, 0, 0.075);
+        //   // background-color: var(--clr-1-d-20);
+        //   // background-color: var(--clr-3);
+        // }
       }
 
       .organization-preview {
@@ -349,9 +348,9 @@ export default {
         // padding-inline-start: em(5px);
         padding: em(5px);
   
-        &.dropable {
+        // &.dropable {
           // background-color: red;
-        }
+        // }
   
       }
       .inner-list-item, .nav-item {
@@ -373,11 +372,11 @@ export default {
       }
     }
 
-    .organization-list {
-      >*:not(:last-child) {
-        // border-bottom: 1px solid rgba(128, 128, 128, 0.5);
-      }
-    }
+    // .organization-list {
+    //   >*:not(:last-child) {
+    //     // border-bottom: 1px solid rgba(128, 128, 128, 0.5);
+    //   }
+    // }
    
     .blur, .toggle-btn {
       display: none;

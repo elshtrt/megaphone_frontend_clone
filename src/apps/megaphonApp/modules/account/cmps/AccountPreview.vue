@@ -1,5 +1,5 @@
 <template>
-  <router-link v-if="account" :to="{ name: 'AccountEdit', params: { id: account._id, organizationId: orgId } }" class="table-item-preview">
+  <router-link v-if="account" :to="{ name: 'AccountEdit', params: { id: account._id, organizationId: orgId }, query: { roleType: $route.query.roleType } }" class="table-item-preview">
     <p>{{account.name && account.name || `${account.firstName} ${account.lastName}`}}</p>
     <p class="wide-screen-item">{{account.email}}</p>
     <p v-if="isPanding">
@@ -57,6 +57,6 @@ export default {
 </script>
 
 <style lang="scss">
-.megaphon-app {
-}
+// .megaphon-app {
+// }
 </style>

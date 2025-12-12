@@ -18,7 +18,8 @@ const en = {
     "isPandingForApproval": "Panding for approval",
     "newsletter": "Newsletter",
     "skipSecondFactorAuth": "Skip second actor auth",
-    "mediaAccounts": "Media accounts",
+    "mediaAccounts": "צופים",
+    "accounts": "עורכים ומנהלים",
     "roles": "Roles",
     mailing: {
       "sms": "Sms",
@@ -52,7 +53,8 @@ const he = {
     "isPandingForApproval": "ממתין לאישור",
     "newsletter": "ניוזלטר",
     "skipSecondFactorAuth": "בטל אימות שני",
-    "mediaAccounts": "אנשי מדיה",
+    "mediaAccounts": "צופים",
+    "accounts": "עורכים ומנהלים",
     "roles": "הרשאות",
     mailing: {
       "sms": "sms",

@@ -50,7 +50,6 @@ async function StoreAjax({ commit, dispatch, getters }, { do: toDo, onSuccess, o
     if (typeof res === 'object') return JSON.parse(JSON.stringify(res));
     return res;
   } catch(err) {
-    console.log(err);
     if (err?.needs2FactorAuth) {
       evEmmiter.emit('needs_2_factor_auth', undefined, err.comunicationMethods);
       throw err;
@@ -61,7 +60,6 @@ async function StoreAjax({ commit, dispatch, getters }, { do: toDo, onSuccess, o
     // setTimeout(() => {
     if (loading) commit({ type: 'setLoading', val: false });
     // }, 3000);
-    console.log(err);
     throw err;
   }
 }
@@ -101,7 +99,7 @@ const createSimpleCrudStore = (moduleName = 'item', _initState = initState, stor
         if (state.selectedItem?._id === id) state.selectedItem = null;
       },
       setFilterBy(state, { filterBy }) {
-        state.filterBy = JSON.parse(JSON.stringify(filterBy));
+        state.filterBy = { ...state.filterBy, ...filterBy };
       },
       setLoading(state, { val }) {
         state.isLoading = val;
