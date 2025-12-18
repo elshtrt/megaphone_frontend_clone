@@ -38,11 +38,21 @@
         </header>
         
         <div class="modal-content">
+          <div class="search-container" v-if="!isLoading">
+            <FormInput
+              type="text"
+              :placeholder="$t('releaseLocales.searchUsers') || 'Search users...'"
+              :value="searchQuery"
+              @input="val => searchQuery = val"
+              class="search-input"
+            />
+          </div>
+          
           <div v-if="isLoading" class="loading-state flex align-center justify-center">
             <p>{{$t('loading')}}</p>
           </div>
           
-          <div v-else-if="availableUsers.length" class="users-table-container">
+          <div v-else-if="filteredUsers.length" class="users-table-container">
             <table class="users-table">
               <thead>
                 <tr>
@@ -63,7 +73,7 @@
               </thead>
               <tbody>
                 <tr 
-                  v-for="user in availableUsers" 
+                  v-for="user in filteredUsers" 
                   :key="user._id"
                   :class="{selected: isUserSelected(user)}"
                   @click="toggleUser(user)"
@@ -106,8 +116,12 @@
             </table>
           </div>
           
-          <div v-else class="empty-state flex align-center justify-center">
+          <div v-else-if="availableUsers.length === 0" class="empty-state flex align-center justify-center">
             <p>{{$t('noItemsFound')}}</p>
+          </div>
+          
+          <div v-else class="empty-state flex align-center justify-center">
+            <p>{{$t('releaseLocales.noUsersMatchSearch') || 'No users match your search'}}</p>
           </div>
         </div>
         
@@ -148,16 +162,46 @@ export default {
       showModal: false,
       availableUsers: [],
       selectedUsers: [],
-      isLoading: false
+      isLoading: false,
+      searchQuery: ''
     }
   },
   computed: {
+    filteredUsers() {
+      if (!this.searchQuery || !this.searchQuery.trim()) {
+        return this.availableUsers
+      }
+      
+      const query = this.searchQuery.toLowerCase().trim()
+      
+      return this.availableUsers.filter(user => {
+        // Search in name
+        const firstName = (user.firstName || user.firstname || '').toLowerCase()
+        const lastName = (user.lastName || user.lastname || '').toLowerCase()
+        const fullName = `${firstName} ${lastName}`.trim()
+        
+        // Search in email
+        const email = (user.email || '').toLowerCase()
+        
+        // Search in mobile
+        const mobile = this.formatMobile(user).toLowerCase()
+        
+        // Search in roles
+        const roles = this.getUserOrgRoles(user)
+        const roleNames = roles.map(role => this.getRoleTranslation(role).toLowerCase()).join(' ')
+        
+        return fullName.includes(query) ||
+               email.includes(query) ||
+               mobile.includes(query) ||
+               roleNames.includes(query)
+      })
+    },
     allSelected() {
-      return this.availableUsers.length > 0 && 
-             this.availableUsers.every(user => this.isUserSelected(user))
+      return this.filteredUsers.length > 0 && 
+             this.filteredUsers.every(user => this.isUserSelected(user))
     },
     someSelected() {
-      return this.availableUsers.some(user => this.isUserSelected(user)) && !this.allSelected
+      return this.filteredUsers.some(user => this.isUserSelected(user)) && !this.allSelected
     }
   },
   watch: {
@@ -283,11 +327,14 @@ export default {
     
     toggleAllUsers() {
       if (this.allSelected) {
-        // Deselect all
-        this.selectedUsers = []
+        // Deselect all filtered users
+        const filteredUserIds = this.filteredUsers.map(u => u._id)
+        this.selectedUsers = this.selectedUsers.filter(u => !filteredUserIds.includes(u._id))
       } else {
-        // Select all
-        this.selectedUsers = [...this.availableUsers]
+        // Select all filtered users (merge with existing selections)
+        const existingIds = this.selectedUsers.map(u => u._id)
+        const newSelections = this.filteredUsers.filter(u => !existingIds.includes(u._id))
+        this.selectedUsers = [...this.selectedUsers, ...newSelections]
       }
     },
     
@@ -307,6 +354,7 @@ export default {
     
     async openModal() {
       this.showModal = true
+      this.searchQuery = '' // Reset search when opening modal
       // Load all users when modal opens
       await this.loadAllUsers()
     },
@@ -474,6 +522,18 @@ export default {
       flex-direction: column;
       padding: 0;
       min-height: 0; // Important for flex children with overflow
+      
+      .search-container {
+        padding: 1.5em 2.5em 1em 2.5em;
+        background: var(--clr-1, #ffffff);
+        border-bottom: 1px solid var(--clr-0-l-90, #e0e0e0);
+        flex-shrink: 0;
+        
+        .search-input {
+          width: 100%;
+          max-width: 500px;
+        }
+      }
       
       .loading-state,
       .empty-state {
