@@ -41,10 +41,10 @@
           </td>
           <td class="flex-1"></td>
         </tr> -->
-        <tr v-for="(currVal, idx) in value" :key="idx" class="flexx align-center gap10">
+        <tr v-for="(currVal, idx) in value" :key="getRowKey(currVal, idx)" class="flexx align-center gap10">
           <td
             v-for="field in dataFieldToRender.fields.filter(c => !c.hidden)"
-            :key="`${basePath}.${idx}.${field.fieldName}`"
+            :key="`${getRowKey(currVal, idx)}.${field.fieldName}`"
           >
             <DynamicInput
               class="flex-1"
@@ -71,7 +71,7 @@
         </tr>
       </table>
       <div v-if="dataFieldToRender.type === 'LIST'" class="flex column gap30 width-content">
-        <div v-for="(currVal, idx) in value" :key="idx" class="flex align-start_ space-between gap30">
+        <div v-for="(currVal, idx) in value" :key="getRowKey(currVal, idx)" class="flex align-start_ space-between gap30">
           <div class="flex column gap20 flex-1">
             <!-- <div
               v-for="field in (!dataFieldToRender.fieldOpts?.length ? dataFieldToRender.fields : dataFieldToRender.fieldOpts.find(_c => _c.find(_ => (_.type === 'TYPE') && (_.defaultValue === currVal._listItemType) ))).filter(c => !c.hidden)"
@@ -79,7 +79,7 @@
             > -->
               <DynamicInput
                 v-for="field in (!dataFieldToRender.fieldOpts?.length ? dataFieldToRender.fields : dataFieldToRender.fieldOpts.find(_c => _c.find(_ => (_.type === 'TYPE') && (_.defaultValue === currVal._listItemType) ))).filter(c => !c.hidden)"
-                :key="`${basePath}.${idx}.${field.fieldName}`"
+                :key="`${getRowKey(currVal, idx)}.${field.fieldName}`"
                 class="flex-1"
                 :dataField="field"
                 :basePath="[basePath, idx+'', field.fieldName].filter(Boolean).join('.')"
@@ -143,7 +143,9 @@ export default {
       propsToPass: {},
       cmpName: '',
       dataFieldToRender: {...this.dataField},
-      svgs: getSvgs()
+      svgs: getSvgs(),
+      rowKeyMap: new WeakMap(),
+      rowKeySeed: 0
     }
   },
   methods: {
@@ -410,7 +412,26 @@ export default {
     getVal(item, fieldPath) {
       return Utils.getDeepVal(item, fieldPath);
     },
+    getRowKey(item, idx) {
+      const fallback = `${this.basePath || 'row'}-${idx}`
+      if (!item || typeof item !== 'object') return fallback
 
+      if (this.rowKeyMap.has(item)) return this.rowKeyMap.get(item)
+
+      const candidate = item.fileId || item._id || item.id || item.src || item.title || item.name
+      if (candidate !== undefined && candidate !== null && candidate !== '') {
+        const type = typeof candidate
+        if (type === 'string' || type === 'number') {
+          const normalized = `${candidate}`
+          this.rowKeyMap.set(item, normalized)
+          return normalized
+        }
+      }
+
+      const generated = `${this.basePath || 'row'}-${Date.now()}-${this.rowKeySeed++}`
+      this.rowKeyMap.set(item, generated)
+      return generated
+    },
     createNewItem(dataFields) {
       return createItemForDynamicForm(dataFields);
     },

@@ -12,7 +12,9 @@
       <a target="_blanc" :href="fileToShow" :title="valToShow.name || valToShow.title">{{valToShow.name || valToShow.title}}</a>
       <span v-if="fileStatus" class="file-status" :class="`status-${fileStatus}`">
         <MiniLoader v-if="fileStatus === 'inQ' || fileStatus === 'process'" class="status-loader"/>
-        <span v-if="fileStatus === 'inQ' || fileStatus === 'process'">{{$t('encrypting')}}</span>
+        <span v-if="fileStatus === 'inQ' || fileStatus === 'process'">
+          {{$t('encrypting')}}<span v-if="encryptionProgress !== null"> {{encryptionProgress}}%</span>
+        </span>
         <span v-else-if="fileStatus === 'done'" class="status-success">✓ {{$t('ready')}}</span>
         <span v-else-if="fileStatus === 'failed'" class="status-error">✗ {{$t('encryptionFailed')}}</span>
       </span>
@@ -89,6 +91,7 @@ export default {
       imageLoading: false,
       showCloudBrowser: false,
       fileStatus: null, // 'inQ', 'process', 'done', 'failed'
+      encryptionProgress: null, // 0-100
       statusPollInterval: null
     }
   },
@@ -690,6 +693,7 @@ export default {
       this.previewSrc = ''
       this.imageLoading = false
       this.fileStatus = null
+      this.encryptionProgress = null
       this.stopStatusPolling()
       this.$emit('input', this.onlySrc? '' : {});
     },
@@ -711,6 +715,7 @@ export default {
         status: file.status
       }
       this.fileStatus = file.status || null
+      this.encryptionProgress = file.encryptionProgress !== undefined ? file.encryptionProgress : null
       if (this.onupload) this.onupload(this.onlySrc? newVal.src : newVal)
       this.$emit('input', this.onlySrc? newVal.src : newVal)
       this.closeCloudBrowser()
@@ -729,10 +734,15 @@ export default {
         try {
           const response = await getFileStatus(fileId)
           this.fileStatus = response.status
+          this.encryptionProgress = response.encryptionProgress !== undefined ? response.encryptionProgress : null
           
           // Stop polling if encryption is done or failed
           if (response.status === 'done' || response.status === 'failed') {
             this.stopStatusPolling()
+            // Clear progress when done
+            if (response.status === 'done') {
+              this.encryptionProgress = null
+            }
             
             // Update the value with new status
             if (this.value && typeof this.value === 'object') {

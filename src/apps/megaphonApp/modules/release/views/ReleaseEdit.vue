@@ -229,9 +229,24 @@ export default {
     async saveItem() {
       if (!this.isItemValid) return;
       const isNew = !this.itemToEdit._id;
-      this.itemToEdit = await this.$store.dispatch({ type: 'release/saveItem', item: this.itemToEdit, organizationId: this.orgId });
-      this.initialItem = JSON.parse(JSON.stringify(this.itemToEdit));
-      if (isNew) this.$router.push({params: {id: this.itemToEdit._id}});
+      const previousEncryptedVideos = JSON.parse(JSON.stringify(this.itemToEdit.releaseData?.encryptedVideos || []));
+      const savedItem = await this.$store.dispatch({ type: 'release/saveItem', item: this.itemToEdit, organizationId: this.orgId });
+      const savedId = savedItem?._id || this.itemToEdit._id;
+
+      if (isNew && savedId) {
+        await this.$router.push({ params: { id: savedId } });
+        return;
+      }
+
+      let nextItem = await this.hydrateSavedRelease(savedId, previousEncryptedVideos);
+      if (!nextItem) {
+        nextItem = this.buildSavedItemFallback(savedItem, previousEncryptedVideos);
+      }
+      if (nextItem) {
+        nextItem.__newFiles__ = [];
+        this.itemToEdit = nextItem;
+        this.initialItem = JSON.parse(JSON.stringify(this.itemToEdit));
+      }
     },
     async saveItemAndClose() {
       await this.saveItem();
@@ -321,6 +336,74 @@ export default {
         this.$set(this.itemToEdit, 'require2FAConfig', updatedData.require2FAConfig);
       }
       this.$forceUpdate();
+    },
+    buildSavedItemFallback(savedItem, previousEncryptedVideos) {
+      if (!savedItem) return this.itemToEdit;
+      const fallbackReleaseData = savedItem.releaseData !== undefined
+        ? savedItem.releaseData || {}
+        : (this.itemToEdit.releaseData || {});
+      const mergedReleaseData = {
+        ...(fallbackReleaseData || {})
+      };
+      if (fallbackReleaseData.encryptedVideos === undefined && previousEncryptedVideos?.length) {
+        mergedReleaseData.encryptedVideos = previousEncryptedVideos;
+      }
+      return {
+        ...this.itemToEdit,
+        ...savedItem,
+        releaseData: mergedReleaseData
+      };
+    },
+    async hydrateSavedRelease(releaseId, previousEncryptedVideos = []) {
+      if (!releaseId) return null;
+      try {
+        const service = this.$store.getters['release/service'];
+        if (!service?.get) return null;
+        const freshRelease = await service.get(releaseId, this.orgId);
+        if (!freshRelease) return null;
+        const mergedReleaseData = {
+          ...(freshRelease.releaseData || {})
+        };
+        if (mergedReleaseData.encryptedVideos !== undefined) {
+          mergedReleaseData.encryptedVideos = this.mergeEncryptedVideosState(previousEncryptedVideos, mergedReleaseData.encryptedVideos);
+        }
+        return {
+          ...this.itemToEdit,
+          ...freshRelease,
+          releaseData: mergedReleaseData
+        };
+      } catch (err) {
+        console.error('Failed to hydrate release after save', err);
+        return null;
+      }
+    },
+    mergeEncryptedVideosState(previousList = [], serverList = []) {
+      if (!Array.isArray(serverList)) return previousList || [];
+      if (!Array.isArray(previousList) || !previousList.length) return serverList;
+      const previousMap = new Map();
+      previousList.forEach(video => {
+        const id = this.getVideoIdentity(video);
+        if (id) previousMap.set(id, video);
+      });
+      return serverList.map(video => {
+        const id = this.getVideoIdentity(video);
+        if (!id || !previousMap.has(id)) return video;
+        const previous = previousMap.get(id);
+        return {
+          ...video,
+          status: previous.status ?? video.status,
+          encryptionProgress: previous.encryptionProgress ?? video.encryptionProgress
+        };
+      });
+    },
+    getVideoIdentity(video = {}) {
+      if (!video) return null;
+      const fileId = video.fileId;
+      if (typeof fileId === 'string') return fileId;
+      if (fileId && typeof fileId === 'object') {
+        return fileId.fileId || fileId._id || fileId.id || null;
+      }
+      return video._id || null;
     }
   },
   mounted() {
