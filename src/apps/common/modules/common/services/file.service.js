@@ -12,7 +12,8 @@ const BASE_URL = config.baseApiUrl
 export const fileUtilsService = {};
 export const fileService = {
   uploadFileToServer,
-  fileUtilsService
+  fileUtilsService,
+  resizeImage
 }
 
 // loading the script file from the server so it is writen only once;
@@ -34,6 +35,86 @@ export function fixVideoSrcToThumbnail(file = {}, rootData, organizationId = '')
   return fileUtilsService.getFileThumbnailUrlFromRootData(file, rootData, config);
   // return fileUtilsService.getVideoThumbUrl(file, organizationId, config);
 }
+
+export async function resizeImage(file, { quality = 1.0, maxSize = 20 * 1024 * 1024 } = {}) {
+  // Only process images (excluding SVGs) that exceed the max size
+  if (!file.type.startsWith('image/') || file.type.includes('svg')) return file;
+  if (file.size <= maxSize) return file;
+
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = async () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        
+        // Use better image smoothing
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const tryBlob = (q) => new Promise(r => canvas.toBlob(r, file.type, q));
+
+        // Start with requested quality (default 1.0)
+        let bestBlob = await tryBlob(quality);
+        
+        // If still too large, try reducing quality (for lossy formats)
+        if (bestBlob.size > maxSize && (file.type === 'image/jpeg' || file.type === 'image/webp')) {
+          for (let q = 0.9; q >= 0.5; q -= 0.1) {
+            const blob = await tryBlob(q);
+            if (blob.size <= maxSize) {
+              bestBlob = blob;
+              break;
+            }
+            bestBlob = blob; // Keep the smallest one we found so far
+          }
+        }
+
+        // If it's a PNG or quality reduction wasn't enough, we must scale to meet the maxSize requirement
+        if (bestBlob.size > maxSize) {
+          let scale = 0.9;
+          while (bestBlob.size > maxSize && scale > 0.1) {
+            const w = Math.floor(img.width * scale);
+            const h = Math.floor(img.height * scale);
+            canvas.width = w;
+            canvas.height = h;
+            ctx.drawImage(img, 0, 0, w, h);
+            bestBlob = await tryBlob(file.type === 'image/png' ? undefined : 0.8);
+            if (bestBlob.size <= maxSize) break;
+            scale -= 0.1;
+          }
+        }
+        
+        // Create a new File object from the blob
+        const resizedFile = new File([bestBlob], file.name, {
+          type: file.type,
+          lastModified: Date.now(),
+        });
+        
+        // If the "resized" file is somehow larger than original, return original
+        if (resizedFile.size > file.size) resolve(file);
+        else resolve(resizedFile);
+      };
+      img.onerror = () => {
+        console.error('Failed to load image for resizing');
+        resolve(file); // Fallback to original file
+      };
+      img.src = e.target.result;
+    };
+    reader.onerror = () => {
+      console.error('Failed to read file for resizing');
+      resolve(file); // Fallback to original file
+    };
+    reader.readAsDataURL(file);
+  });
+}
 // export function getTotalTimeWatchedPerVideoWatchLog(vidLog) {
 //   return fileUtilsService.getTotalTimeWatchedPerVideoWatchLog(vidLog);
 //   // return fileUtilsService.getVideoThumbUrl(file, organizationId, config);
@@ -44,7 +125,8 @@ export function fixVideoSrcToThumbnail(file = {}, rootData, organizationId = '')
 // }
 
 
-export function uploadFileToServer(file, organizationId, parentData) {
+export async function uploadFileToServer(file, organizationId, parentData) {
+  file = await resizeImage(file);
   const formData = new FormData();
   formData.append('file', file);
   const fileSize = file.size;
@@ -52,6 +134,7 @@ export function uploadFileToServer(file, organizationId, parentData) {
 }
 
 export async function chunkUploadFileToServer(file, organizationId, parentData, onChunkEndCb = (uploadStats) => {}) {
+  file = await resizeImage(file);
   const CHUNK_SIZE = 1024 * 1024 * 10; // 10MB;
 
   const fileSize = file.size;

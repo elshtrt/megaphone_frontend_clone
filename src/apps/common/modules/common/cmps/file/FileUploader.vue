@@ -49,7 +49,7 @@
 </template>
 
 <script>
-import { fixFileSrcToThumbnail, uploadFileToServer, chunkUploadFileToServer, getFileStatus } from '../../services/file.service';
+import { fixFileSrcToThumbnail, chunkUploadFileToServer, getFileStatus, resizeImage } from '../../services/file.service';
 import { alertService } from '@/apps/common/modules/common/services/alert.service';
 import MiniLoader from '../MiniLoader.vue';
 import CloudFileBrowser from './CloudFileBrowser.vue';
@@ -98,7 +98,6 @@ export default {
   computed: {
     fileToShow() {
       const fileSrc = this.previewSrc || (this.valToShow? fixFileSrcToThumbnail(this.valToShow, this.rootItem) : '');
-      // If viewAsImg is true and there's no file, show placeholder (like ImageCrop does)
       if (this.viewAsImg && !fileSrc) {
         return require('@/apps/megaphonApp/assets/images/upload_placeholder.svg');
       }
@@ -113,21 +112,18 @@ export default {
   },
   watch: {
     previewSrc(newVal) {
-      // When previewSrc changes (after upload), mark image as loading
-      if (newVal && this.viewAsImg) {
-        this.imageLoading = true
-      }
-    },
-    fileToShow(newVal) {
-      // When fileToShow changes (value changed), mark image as loading
       if (newVal && this.viewAsImg) {
         this.imageLoading = true
       }
     },
     value: {
-      handler() {
-        // When value changes, check if we need to start/stop polling
+      handler(newVal) {
         this.checkAndStartPolling()
+        
+        // Restore previewSrc from value if we don't have one yet (preserves preview after parent update)
+        if (newVal && typeof newVal === 'object' && !this.previewSrc) {
+          this.previewSrc = newVal.previewSrc || newVal.src;
+        }
       },
       immediate: true,
       deep: true
@@ -578,49 +574,30 @@ export default {
     async optimizePreviewSize(file, originalPreviewSrc) {
       try {
         const urlObj = new URL(originalPreviewSrc)
-        // Only add Lambda parameters for images.megaphon.co.il (which has Lambda@Edge for image optimization)
-        // For other domains (like hot-stream.megaphon.co.il), use the URL as-is
-        if (urlObj.origin !== 'https://images.megaphon.co.il') {
-          this.previewSrc = originalPreviewSrc
-          return
-        }
+        if (urlObj.origin !== 'https://images.megaphon.co.il') return;
         
-        // Get image dimensions asynchronously (non-blocking)
         const dimensions = await this.getImageDimensions(file)
-        
-        // Calculate optimized size (10% of original, with smart minimum sizing)
         const optimizedSize = this.calculatePreviewSize(dimensions.width, dimensions.height, 0.1)
         
-        // Update previewSrc with CloudFront transformation parameters
-        // Don't add /uploads if pathname already starts with /uploads
         const pathname = urlObj.pathname.startsWith('/uploads/') 
           ? urlObj.pathname 
           : `/uploads${urlObj.pathname}`
-        const baseUrl = urlObj.origin + pathname
-        if (this.viewAsImg) this.imageLoading = true
-        this.previewSrc = `${baseUrl}?format=webp&width=${optimizedSize.width}&height=${optimizedSize.height}`
+        
+        const params = new URLSearchParams(urlObj.search)
+        params.set('format', 'webp')
+        params.set('width', optimizedSize.width)
+        params.set('height', optimizedSize.height)
+        
+        this.previewSrc = `${urlObj.origin}${pathname}?${params.toString()}`
       } catch (error) {
         console.warn('Failed to optimize preview size:', error)
-        // Set fallback previewSrc if optimization fails
-        const urlObj = new URL(originalPreviewSrc)
-        // Only add Lambda parameters for images.megaphon.co.il
-        if (urlObj.origin !== 'https://images.megaphon.co.il') {
-          this.previewSrc = originalPreviewSrc
-          return
-        }
-        // Don't add /uploads if pathname already starts with /uploads
-        const pathname = urlObj.pathname.startsWith('/uploads/') 
-          ? urlObj.pathname 
-          : `/uploads${urlObj.pathname}`
-        const baseUrl = urlObj.origin + pathname
-        if (this.viewAsImg) this.imageLoading = true
-        this.previewSrc = `${baseUrl}?format=webp`
       }
     },
     async doUploadFile(file, uploadFolderName, parentData) {
       this.isLoading = true;
       this.loadingMsg = '';
       try {
+        file = await resizeImage(file);
         let lastDotIdx = file.name.lastIndexOf('.');
         if (lastDotIdx === -1) lastDotIdx = file.name.length;
         const type = file.name.substring(lastDotIdx+1);
@@ -631,32 +608,28 @@ export default {
           else this.loadingMsg = `${percents.toFixed(3)}%`;
         });
         
-        // Set previewSrc with optimization for images, or basic format for non-images
-        if (uploadedRes.previewSrc) {
-          const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(type.toLowerCase())
+        const previewUrl = uploadedRes.previewSrc || uploadedRes.src;
+        if (previewUrl) {
+          this.previewSrc = previewUrl;
+          if (this.viewAsImg) this.imageLoading = true;
           
+          const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(type.toLowerCase());
           if (isImage) {
-            // Wait for optimization to complete before setting previewSrc to avoid double fetch
-            await this.optimizePreviewSize(file, uploadedRes.previewSrc)
-          } else {
-            // For non-images, set basic previewSrc
-            const urlObj = new URL(uploadedRes.previewSrc)
-            // Only add Lambda parameters for images.megaphon.co.il (which has Lambda@Edge for image optimization)
-            // For other domains (like hot-stream.megaphon.co.il), use the URL as-is
-            if (urlObj.origin !== 'https://images.megaphon.co.il') {
-              this.previewSrc = uploadedRes.previewSrc
-            } else {
-              // Don't add /uploads if pathname already starts with /uploads
-              const pathname = urlObj.pathname.startsWith('/uploads/') 
-                ? urlObj.pathname 
-                : `/uploads${urlObj.pathname}`
-              this.previewSrc = urlObj.origin + pathname + '?format=webp'
-            }
+            this.optimizePreviewSize(file, previewUrl).catch(err => {
+              console.warn('Preview optimization failed:', err);
+            });
           }
         }
         
         this.loadingMsg = '';
-        const newVal = { name: originalName, title: originalName, type, src: uploadedRes.src, fileId: uploadedRes.fileId };
+        const newVal = { 
+          name: originalName, 
+          title: originalName, 
+          type, 
+          src: uploadedRes.src || uploadedRes.previewSrc, 
+          fileId: uploadedRes.fileId,
+          previewSrc: this.previewSrc
+        };
         if (['mp4'].includes(type)) alertService.toast({type: 'safe', msg: this.$t(`videoUploadedAlert`), timeout: null});
         return newVal;
       } catch(err) {
