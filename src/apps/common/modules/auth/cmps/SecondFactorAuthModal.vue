@@ -86,8 +86,14 @@ export default {
   methods: {
     async generatePass() {
       this.didSend = false;
-      await this.$store.dispatch({ type: 'auth/makeSecondFactorAuthPass', method: this.method });
-      this.didSend = true;
+      try {
+        await this.$store.dispatch({ type: 'auth/makeSecondFactorAuthPass', method: this.method });
+        this.didSend = true;
+      } catch (err) {
+        // Error is already handled by the store's onError callback
+        // Don't set didSend = true if sending failed
+        console.error('Failed to send authentication code:', err);
+      }
     },
     async finishAuth() {
       await this.$store.dispatch({ type: 'auth/finish2FactorAuth', pass: this.pass, method: this.method });
