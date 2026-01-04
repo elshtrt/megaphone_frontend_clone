@@ -1,15 +1,28 @@
 <template>
   <Modal v-if="showModal" class="second-factor-auth-modal" :style="modalStyles">
     <div class="flex column align-start gap20">
-      <p>{{$t('authLocales.required2FactorAthMsg')}}</p>
-      <FormInput class="method-input" label="authLocales.secondFactorMethodMsg" type="radio" v-model="method" :items="comunicationMethods"/>
-      <button @click="generatePass" class="btn big" :style="buttonStyle">{{$t(didSend ? 'sendAgain' : 'send')}}</button>
-      <div v-if="didSend" class="flex align-center width-all space-between">
-        <FormInput placeholder="authLocales.password" type="text" v-model="pass"/>
-        <button @click="finishAuth" :disabled="!method" class="btn big" :style="buttonStyle">{{$t('login')}}</button>
+      <p v-if="!didSend">{{$t('authLocales.required2FactorAthMsg')}}</p>
+      <p v-else-if="method === 'sms'">קוד אימות נשלח לטלפון שלך. אנא הזן את הקוד להמשך.</p>
+      <p v-else-if="method === 'email'">קוד אימות נשלח לאימייל שלך. אנא הזן את הקוד להמשך.</p>
+      <p v-else>קוד אימות נשלח. אנא הזן את הקוד להמשך.</p>
+      <FormInput v-if="!didSend" class="method-input" label="authLocales.secondFactorMethodMsg" type="radio" v-model="method" :items="comunicationMethods"/>
+      <button v-if="!didSend" @click="generatePass" :disabled="!method || resendCooldown > 0" class="btn big" :style="buttonStyle">
+        {{resendCooldown > 0 ? `שלח שוב (${resendCooldown})` : 'שלח קוד'}}
+      </button>
+      <div v-if="didSend" class="flex column align-start gap20 width-all">
+        <div class="flex align-center width-all space-between">
+          <FormInput placeholder="authLocales.password" type="text" v-model="pass"/>
+          <button @click="finishAuth" :disabled="!method" class="btn big" :style="buttonStyle">{{$t('login')}}</button>
+        </div>
+        <div class="flex align-center gap10 width-all">
+          <button @click="changeMethod" class="btn" :style="{...buttonStyle, backgroundColor: '#f0f0f0', color: '#333'}">שנה שיטה</button>
+          <button @click="generatePass" :disabled="resendCooldown > 0" class="btn big" :style="buttonStyle">
+            {{resendCooldown > 0 ? `שלח שוב (${resendCooldown})` : 'שלח קוד מחדש'}}
+          </button>
+        </div>
       </div>
       <MiniLoader v-if="isLoading"/>
-      <p v-else>{{$t('authLocales.secFactorPassExpirationMsg')}}</p>
+      <p v-else-if="didSend">{{$t('authLocales.secFactorPassExpirationMsg')}}</p>
     </div>
   </Modal>
 </template>
@@ -30,7 +43,9 @@ export default {
       showModal: false,
       didSend: false,
       redirectEndpoint: '',
-      requiredComunicationMethods: []
+      requiredComunicationMethods: [],
+      resendCooldown: 0,
+      resendTimer: null
     }
   },
 
@@ -75,24 +90,67 @@ export default {
       }
     },
     comunicationMethods() {
-      if (this.requiredComunicationMethods?.length) return this.requiredComunicationMethods;
       const methods = [];
-      // if (this.loggedUser?.email) methods.push('email');
-      if (this.loggedUser?.mobile) methods.push('sms');
+      if (this.requiredComunicationMethods?.length) {
+        // Format methods from backend as {value, label} objects
+        return this.requiredComunicationMethods.map(method => {
+          if (typeof method === 'string') {
+            return {
+              value: method,
+              label: method === 'sms' ? 'מסרון' : method === 'email' ? 'אימייל' : method
+            };
+          }
+          return method;
+        });
+      }
+      if (this.loggedUser?.email) methods.push({value: 'email', label: 'אימייל'});
+      if (this.loggedUser?.mobile) {
+        methods.push({value: 'sms', label: 'מסרון'});
+        // methods.push({value: 'whatsapp', label: 'WhatsApp'}); // Commented out for future use
+      }
       return methods;
     }
   },
 
   methods: {
     async generatePass() {
+      if (!this.method) {
+        return;
+      }
+      if (this.resendCooldown > 0) {
+        return;
+      }
       this.didSend = false;
       try {
         await this.$store.dispatch({ type: 'auth/makeSecondFactorAuthPass', method: this.method });
         this.didSend = true;
+        this.startResendCooldown();
       } catch (err) {
         // Error is already handled by the store's onError callback
         // Don't set didSend = true if sending failed
         console.error('Failed to send authentication code:', err);
+      }
+    },
+    startResendCooldown() {
+      this.resendCooldown = 60;
+      if (this.resendTimer) {
+        clearInterval(this.resendTimer);
+      }
+      this.resendTimer = setInterval(() => {
+        this.resendCooldown--;
+        if (this.resendCooldown <= 0) {
+          clearInterval(this.resendTimer);
+          this.resendTimer = null;
+        }
+      }, 1000);
+    },
+    changeMethod() {
+      this.didSend = false;
+      this.pass = '';
+      this.resendCooldown = 0;
+      if (this.resendTimer) {
+        clearInterval(this.resendTimer);
+        this.resendTimer = null;
       }
     },
     async finishAuth() {
@@ -107,7 +165,12 @@ export default {
 
     
     initComunicationMethod() {
-      this.method = this.comunicationMethods[0];
+      if (this.comunicationMethods.length > 0) {
+        const firstMethod = this.comunicationMethods[0];
+        this.method = typeof firstMethod === 'string' ? firstMethod : firstMethod.value;
+      } else {
+        this.method = '';
+      }
     }
   },
 
@@ -121,6 +184,11 @@ export default {
       if (requiredComunicationMethods) this.requiredComunicationMethods = requiredComunicationMethods;
       this.pass = '';
       this.didSend = false;
+      this.resendCooldown = 0;
+      if (this.resendTimer) {
+        clearInterval(this.resendTimer);
+        this.resendTimer = null;
+      }
       // evEmmiter.off('needs_2_factor_auth', on2AuthCb);
       // try {
       //   if (this.loggedUser) await this.$store.dispatch({ type: 'auth/makeSecondFactorAuthPass' });
@@ -137,6 +205,11 @@ export default {
       // }
     }
     evEmmiter.on('needs_2_factor_auth', on2AuthCb);
+  },
+  beforeDestroy() {
+    if (this.resendTimer) {
+      clearInterval(this.resendTimer);
+    }
   },
   watch: {
     comunicationMethods() {

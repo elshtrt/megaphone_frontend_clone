@@ -24,11 +24,28 @@
         :min="min"
         :max="max"
         :placeholder="$t(placeholder || labelholder)"
-        :type="componentType === 'autocomplete' ? 'text' : type"
+        :type="componentType === 'autocomplete' ? 'text' : (type === 'password' ? (showPassword ? 'text' : 'password') : type)"
         v-model="val"
         :step="step"
         :accept="accept"
       />
+      <!-- Password visibility toggle -->
+      <button
+        v-if="type === 'password' && componentType === 'input'"
+        type="button"
+        class="password-toggle-btn"
+        @click="showPassword = !showPassword"
+        :aria-label="showPassword ? 'Hide password' : 'Show password'"
+      >
+        <svg v-if="showPassword" class="password-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <svg v-else class="password-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
       <textarea
         class="actual-input"
         v-else-if="componentType === 'textarea'"
@@ -250,6 +267,7 @@ export default {
       valsFilterStr: '',
       didInit: false,
       dontEmit: false,
+      showPassword: false,
     };
   },
   created() {
@@ -500,6 +518,44 @@ export default {
     .icon-img, .tooltip-preview, .tooltip {
       width: 100%;
       height: 100%;
+    }
+  }
+
+  .password-toggle-btn {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: em(5px);
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: em(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    &:hover {
+      opacity: 0.7;
+    }
+    .password-icon {
+      width: em(18px);
+      height: em(18px);
+      color: #666;
+      user-select: none;
+      flex-shrink: 0;
+    }
+  }
+
+  &.form-input-password {
+    .input {
+      position: relative;
+      .actual-input {
+        padding-inline-end: em(35px);
+      }
+      // If there's an error icon, position it to the left of password toggle
+      .password-toggle-btn ~ .icon-container {
+        inset-inline-end: em(28px);
+      }
     }
   }
 }

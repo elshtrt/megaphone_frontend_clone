@@ -79,3 +79,8 @@ h1, h2, h3, h4, h5, h6 {
     }
   }
 }
+
+// Ensure toast messages (e.g., validation errors) always sit above modal overlays
+.toast-alert {
+  z-index: 10003 !important;
+}
