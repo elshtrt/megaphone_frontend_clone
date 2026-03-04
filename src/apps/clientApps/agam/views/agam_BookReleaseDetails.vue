@@ -36,6 +36,8 @@
       <VideoTag
         :format="getFileItemFromRootItem(releaseData.videos[0], release)?.format"
         :src="fixVideoSrcToThumbnail(releaseData.videos[0], release, release.organizationId)"
+        :file-id="releaseData.videos[0].fileId || releaseData.videos[0]._id"
+        :organization-id="release.organizationId"
         :fileItem="releaseData.videos[0]"
         :compiledFileItem="getFileItemFromRootItem(releaseData.videos[0], release)"
       />

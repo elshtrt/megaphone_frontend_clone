@@ -29,13 +29,12 @@ export default [
     }
   },
   {
-    name: 'ReleaseApp',
     path: '/release',
     component: ReleaseApp,
     children: [
       {
         name: 'ReleasePage',
-        path: '/',
+        path: '',
         component: ReleasePage,
         meta: {
           routesRoles: ['client']

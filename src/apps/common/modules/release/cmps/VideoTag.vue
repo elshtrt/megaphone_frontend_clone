@@ -1,6 +1,7 @@
 <template>
   <FullScreenToggler class="width-all">
     <p v-if="compiledFileItem.error">{{compiledFileItem.error}}</p>
+    <p v-else-if="playbackError" class="playback-error">{{playbackError}}</p>
     <div 
       v-else 
       :id="videoId" 
@@ -41,6 +42,8 @@ export default {
     format: String,
     fileItem: Object,
     compiledFileItem: Object,
+    fileId: String,
+    organizationId: String,
     // type: String
   },
   data() {
@@ -50,10 +53,19 @@ export default {
       SessionService: null,
       WatermarkService: null,
       keyboardHandler: null,
+      playbackError: null,
     }
   },
   watch: {
     src() {
+      this.destroy();
+      this.init();
+    },
+    fileId() {
+      this.destroy();
+      this.init();
+    },
+    organizationId() {
       this.destroy();
       this.init();
     }
@@ -89,7 +101,7 @@ export default {
     }
   },
   methods: {
-    init() {
+    async init() {
       const { elVideo } = this.$refs;
       if (!elVideo) return;
 
@@ -98,22 +110,110 @@ export default {
         this.WatermarkService = new VideoTagWatermarkService(this.$refs.elVideo, this.$refs.elContainer, this.loggedUser.email || this.watermarkMsg.split('|').join('</p><p>'));
       }
 
-      const isHls = (this.format === 'm3u8') || this.src?.split('?')[0]?.endsWith('.m3u8');
+      // For encrypted / yes-org: when we have fileId + organizationId but no play URL, fetch play URL first.
+      let effectiveSrc = this.src;
+      if (this.fileId && this.organizationId && !this.getPlayTokenFromSrc(this.src)) {
+        try {
+          effectiveSrc = await this.fetchPlayUrl(this.organizationId, this.fileId);
+          if (!effectiveSrc) {
+            this.playbackError = this.$t ? this.$t('releaseLocales.playbackError') || 'Could not load video' : 'Could not load video';
+            return;
+          }
+        } catch (e) {
+          this.playbackError = this.$t ? this.$t('releaseLocales.playbackError') || 'Could not load video' : 'Could not load video';
+          return;
+        }
+      }
+
+      if (!effectiveSrc) return;
+
+      // HLS: .m3u8 or KAN-style play URL (/file/play/TOKEN — no .m3u8 in path but backend serves m3u8)
+      const isHls = (this.format === 'm3u8') ||
+        effectiveSrc?.split('?')[0]?.endsWith('.m3u8') ||
+        (effectiveSrc && /\/file\/play\//.test(effectiveSrc));
       if (!isHls) {
-        elVideo.src = this.src;
+        elVideo.src = effectiveSrc;
         return;
       }
 
+      // Play URL (KAN-style): require playback session and X-Playback-Session header on every request.
+      const playToken = this.getPlayTokenFromSrc(effectiveSrc);
+      if (playToken) {
+        this.playbackError = null;
+        const sessionId = await this.fetchPlaybackSession(playToken);
+        if (!sessionId) {
+          this.playbackError = this.$t ? this.$t('releaseLocales.playbackAlreadyInUse') || 'Playback already in use' : 'Playback already in use';
+          return;
+        }
+        const hls = new Hls({
+          maxBufferLength: 30,
+          maxMaxBufferLength: 120,
+          xhrSetup: (xhr) => {
+            xhr.withCredentials = true;
+            xhr.setRequestHeader('X-Playback-Session', sessionId);
+          }
+        });
+        hls.on(Hls.Events.ERROR, (event, data) => {
+          if (data.fatal) {
+            this.playbackError = (data.details || data.type) || 'Playback error';
+          }
+        });
+        hls.loadSource(effectiveSrc);
+        hls.attachMedia(elVideo);
+        elVideo.controlsList = 'nodownload nofullscreen';
+        this.hls = hls;
+        return;
+      }
+
+      // HLS: never set video.src to a URL. HLS.js fetches via backend and uses MSE (Media Source
+      // Extensions), so the video element gets a blob URL only — no media URL is exposed in the DOM.
       const hls = new Hls();
-      hls.loadSource(this.src);
+      hls.on(Hls.Events.ERROR, (event, data) => {
+        if (data.fatal) {
+          this.playbackError = (data.details || data.type) || 'Playback error';
+        }
+      });
+      hls.loadSource(effectiveSrc);
       hls.attachMedia(elVideo);
       elVideo.controlsList = "nodownload nofullscreen"
       this.hls = hls;
     },
+    async fetchPlayUrl(organizationId, fileId) {
+      const base = config.baseApiUrl.replace(/\/$/, '');
+      const url = `${base}/file/url/${encodeURIComponent(organizationId)}/${encodeURIComponent(fileId)}`;
+      try {
+        const res = await fetch(url, { method: 'GET', credentials: 'include' });
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data.url || null;
+      } catch (e) {
+        return null;
+      }
+    },
+    getPlayTokenFromSrc(src) {
+      if (!src || typeof src !== 'string') return null;
+      const m = src.match(/\/file\/play\/([^/?]+)/);
+      return m ? m[1] : null;
+    },
+    async fetchPlaybackSession(token) {
+      const base = config.baseApiUrl.replace(/\/$/, '');
+      const url = `${base}/file/play-session/${encodeURIComponent(token)}`;
+      try {
+        const res = await fetch(url, { method: 'GET', credentials: 'include' });
+        if (res.status === 403) return null;
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data.sessionId || null;
+      } catch (e) {
+        return null;
+      }
+    },
     destroy() {
       this.hls?.destroy();
+      this.hls = null;
       this.SessionService?.destroy();
       this.WatermarkService?.destroy();
+      this.playbackError = null;
     },
 
 

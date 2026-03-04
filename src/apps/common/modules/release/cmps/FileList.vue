@@ -26,6 +26,8 @@
             :format="getFileItemFromRootItem(file, rootItem)?.format"
             class="video-file-preview"
             :src="fixVideoSrcToThumbnail(file, rootItem, organizationId)"
+            :file-id="file.fileId || file._id"
+            :organization-id="organizationId"
             :fileItem="file"
             :compiledFileItem="getFileItemFromRootItem(file, rootItem)"
           />

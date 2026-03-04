@@ -10,7 +10,7 @@
           <router-link
             v-for="(tabName, idx) in ['main', 'monthlySummary', 'archive', hasBroadcasts && 'broadcastTimes' ].filter(Boolean)" :key="tabName"
             class="nav-item tab-name-nav-item"
-            :to="{ name: 'ReleaseDetails', params: {id: lastSeenGroupRelease?._id, tabName } }"
+            :to="releaseDetailsRoute(tabName)"
             :class="{ selected: ($route.params.tabName === tabName) || (!idx && !$route.params.tabName && ($route.name === 'ReleaseDetails')) }"
           >
             <span class="hover-pop">
@@ -32,10 +32,11 @@
 
       <div class="ph" v-show="lastSeenGroupRelease"></div>
       
-      <div class="release-title" v-show="lastSeenGroupRelease">
-        <router-link :to="{ name: 'ReleaseDetails', params: { id: lastSeenGroupRelease?._id } }">
+      <div class="release-title" v-show="lastSeenGroupRelease?._id">
+        <router-link v-if="lastSeenGroupRelease?._id" :to="{ name: 'ReleaseDetails', params: { id: lastSeenGroupRelease._id } }">
             <h2 class="actual">{{releaseTitle}}</h2>
         </router-link>
+        <h2 v-else class="actual">{{releaseTitle}}</h2>
       </div>
     </div>
   </header>
@@ -91,6 +92,13 @@ export default {
 
     loggedUser() {
       return this.$store.getters['auth/loggedUser'];
+    }
+  },
+  methods: {
+    releaseDetailsRoute(tabName) {
+      const id = this.lastSeenGroupRelease?._id;
+      if (!id) return { name: 'ReleasePage', query: { page: 0 } };
+      return { name: 'ReleaseDetails', params: { id, tabName } };
     }
   }
 }

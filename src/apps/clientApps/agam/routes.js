@@ -21,13 +21,12 @@ export default [
     name: 'AboutPage'
   },
   {
-    name: 'ReleaseApp',
     path: '/release',
     component: ReleaseApp,
     children: [
       {
         name: 'ReleasePage',
-        path: '/',
+        path: '',
         component: ReleasePage
       },
       {

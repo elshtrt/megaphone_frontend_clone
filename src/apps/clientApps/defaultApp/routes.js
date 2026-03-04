@@ -26,13 +26,12 @@ export default [
     component: CostumePage
   },
   {
-    name: 'ReleaseApp',
     path: '/release',
     component: ReleaseApp,
     children: [
       {
         name: 'ReleasePage',
-        path: '/',
+        path: '',
         component: ReleasePage
       },
       {
