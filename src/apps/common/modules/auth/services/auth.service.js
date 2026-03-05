@@ -16,12 +16,18 @@ const ACCOUNT_SESSION_STORAGE_KEY = 'accountSessionOngoing';
 
 async function login(cred, orgId = '') {
   const res = await httpService.post(`${ENDPOINT}/login/${orgId || ''}`, cred);
+  if (res && res.token && typeof localStorage !== 'undefined') {
+    localStorage.setItem('jwtAuthToken', res.token);
+  }
   reportSessionStart(res.user);
   return res;
 }
 async function logout() {
   const res = httpService.post(`${ENDPOINT}/logout`);
   sessionStorage.removeItem(ACCOUNT_SESSION_STORAGE_KEY);
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem('jwtAuthToken');
+  }
   return res;
 }
 async function getUserInfo() {
@@ -39,6 +45,9 @@ async function sendNewPasswordEmail(email) {
 }
 async function finish2FactorAuth(pass, method) {
   const res = await httpService.post(`${ENDPOINT}/finish2FactorAuth`, {pass, method});
+  if (res && res.token && typeof localStorage !== 'undefined') {
+    localStorage.setItem('jwtAuthToken', res.token);
+  }
   reportSessionStart(res.user);
   return res;
 }
