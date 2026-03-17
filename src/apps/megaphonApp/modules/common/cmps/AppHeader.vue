@@ -13,27 +13,51 @@
           <LoggedUserPreview v-if="isUserWatchOnly" class="to-the-right nav-item small-screen-item"/>
           <div class="links create-links nav-items flex align-center gap20 height-all" v-if="isOrgProducer">
             <template v-for="type in organization.releaseTypes">
-              <router-link v-if="orgId" :key="type.id" class="nav-item create-nav gap15" :to="{ name: 'ReleaseEdit', params: {organizationId: orgId}, query: {releaseType: type.id} }">
-                <button class="btn__ big primary">
-                  <span class="hover-pop">{{$t('create')}} {{type.name}}</span>
-                </button>
+              <router-link
+                v-if="orgId"
+                :key="type.id"
+                class="nav-item create-nav create-nav-link gap15"
+                :to="{ name: 'ReleaseEdit', params: {organizationId: orgId}, query: {releaseType: type.id} }"
+              >
+                <span class="create-nav-link-inner hover-pop">
+                  <span class="create-nav-plus svg-parrent" aria-hidden="true" v-html="plusIconHtml"></span>
+                  {{$t('create')}} {{type.name}}
+                </span>
               </router-link>
             </template>
           </div>
 
           <div class="nav-items flex align-center gap30 wrap height-all flex-1 justify-end">
-            <form style="position: relative;" class="flex-1 flex justify-end align-center gap5" @submit.prevent="evManager.emit('searchReleases', searchTerm)" v-if="isScreenWide && ($route.name === 'ReleasePage')">
-              <FormInput class="search" placeholder="search" iconPos="left" v-model="searchTerm" @change_="val => evManager.emit('search', val)">
-                <button>
-                  <div v-html="searchImg" class="filter-icon-img svg-parrent"></div>
-                  <!-- <img class="filter-icon-img" :src="require('@/apps/clientApps/agam/assets/images/search.svg')"/> -->
+            <!-- Wrap: flex-basis 0 so this column shrinks with row; form inside width 100% = box follows wrap width -->
+            <div
+              v-if="isScreenWide && ($route.name === 'ReleasePage')"
+              class="header-search-wrap"
+            >
+            <form
+              class="header-search-form flex justify-end align-center"
+              @submit.prevent="onSearchSubmit"
+            >
+              <div class="header-search-box" dir="ltr">
+                <span class="header-search-icon svg-parrent" aria-hidden="true" v-html="searchIconHtml"></span>
+                <input
+                  v-model="searchTerm"
+                  type="text"
+                  class="header-search-input"
+                  :placeholder="$t('search')"
+                  @keydown.enter.prevent="onSearchSubmit"
+                />
+                <button
+                  v-show="searchTerm"
+                  type="button"
+                  class="header-search-clear"
+                  aria-label="Clear"
+                  @click="clearSearch"
+                >
+                  ×
                 </button>
-              </FormInput>
-              <button class="x-btn" style="position: absolute; top: 50%; left: 1.8em; transform: translateY(-50%);">
-                <span @click="searchTerm = '', evManager.emit('searchReleases', searchTerm)" style="width: 1.4em; aspect-ratio: 1 / 1; display: inline-block; height: 1.4em;">✖</span>
-                <!-- <img class="filter-icon-img" :src="require('@/apps/clientApps/agam/assets/images/search.svg')"/> -->
-              </button>
+              </div>
             </form>
+            </div>
             <div class="filters nav-items flex align-center_ height-all">
               <!-- <button :class="{selected: selecterOrgFilterId === filter.id}" v-for="filter in organization.routes" :key="filter._id" @click="emitFilter(filter)">
                 {{filter.title}}
@@ -113,7 +137,6 @@ export default {
       selectedOrgId: this.$route.params.organizationId || '',
       showLogo: true,
       searchTerm: '',
-
       evManager
     }
   },
@@ -193,6 +216,9 @@ export default {
     isUserWatchOnly() {
       return this.$store.getters['auth/isWatchOnly'];
     },
+    selectedTheme() {
+      return this.$store.getters['selectedTheme'];
+    },
 
     organizationsToSelect() {
       return [
@@ -207,8 +233,12 @@ export default {
       ];
     },
 
-    searchImg() {
-      return getGlobalSvgs('var(--clr-0)').search;
+    searchIconHtml() {
+      return getGlobalSvgs('currentColor').searchFill
+    },
+    plusIconHtml() {
+      const clr = this.selectedTheme?.colors?.[4] || '#ff1235'
+      return getGlobalSvgs(clr).plus
     },
 
 
@@ -246,6 +276,14 @@ export default {
     async logout() {
       await this.$store.dispatch('auth/logout');
       this.$router.push({ name: 'LoginPage' });
+    },
+    onSearchSubmit() {
+      this.evManager.emit('searchReleases', this.searchTerm)
+      this.evManager.emit('search', this.searchTerm)
+    },
+    clearSearch() {
+      this.searchTerm = ''
+      this.evManager.emit('searchReleases', this.searchTerm)
     }
   },
   watch: {
@@ -281,6 +319,9 @@ export default {
 .megaphon-app {
   .app-header {
     z-index: 6;
+    position: fixed;
+    top: 0;
+    inset-inline: 0;
     // padding: 0 em(10px);
     // background-color: #F2F2F2;
     // color: black;
@@ -295,22 +336,86 @@ export default {
       }
     }
 
-    .search {
-      overflow: unset;
-      // width: rem(310px);
-      // width: rem(280px);
-      flex: 1;
-      max-width: rem(310px);
-      height: 35px;
-      // border-bottom: em(1px) solid $light-gray;
-      input {
-        // border: 0;
-        // border: unset;
-        border-radius: 0;
+    .header-search-wrap {
+      box-sizing: border-box;
+      flex: 1 1 0;              // allow real shrinking with the row
+      width: 100%;
+      max-width: rem(309px);    // cap at Figma width
+      min-width: rem(140px);    // can shrink down to ~140px before collapse
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+    .header-search-form {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      flex: 0 0 auto;
+    }
+    .header-search-box {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-width: 0;
+      height: 36px;
+      box-sizing: border-box;
+      // Use brand surface + subtle border instead of fixed white,
+      // so it looks correct in both light and dark org themes.
+      background-color: var(--clr-1);
+      border-radius: 5px;
+      border: 1px solid color-mix(in srgb, var(--clr-0) 15%, transparent);
+      padding: 0 12px;
+      gap: 10px;
+    }
+    .header-search-icon {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      color: var(--clr-4);
+      ::v-deep svg {
+        width: 18px;
+        height: 18px;
+        display: block;
       }
-      .filter-icon-img {
-        width: em(15px);
-        height: em(15px);
+    }
+    .header-search-input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: normal;
+      color: var(--clr-0);
+      outline: none;
+      text-align: right;
+      direction: rtl;
+      &::placeholder {
+        color: color-mix(in srgb, var(--clr-0) 50%, transparent);
+        opacity: 1;
+      }
+    }
+    .header-search-clear {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      border: none;
+      background: transparent;
+      color: #ababab;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      &:hover {
+        color: #4d4d4d;
       }
     }
     
@@ -322,9 +427,8 @@ export default {
       margin-inline-end: rem(15px);
       padding: em(5px);
       &.centered-logo {
-        // background-color: #666666;
         justify-content: center;
-        background-color: var(--clr-4-l-90);
+        background-color: #fff;
       }
       .actual {
         height: 100%;
@@ -334,65 +438,148 @@ export default {
       }
     }
 
-    .create-nav {
-      button {
-        // background-color: unset !important;
-        // box-shadow: unset !important;
-        // padding: unset !important;
-        // width: unset !important;
-        // height: unset !important;
-        span {
-          display: flex;
-          align-items: center;
-          gap: em(5px);
-          &::before {
-            content: '+';
-            font-size: em(20px);
-            font-weight: 1000;
-          }
+    .create-nav-link {
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      height: 100%;
+      .create-nav-link-inner {
+        display: inline-flex;
+        align-items: center;
+        gap: em(6px);
+        font-size: 18px;
+        font-weight: 600;
+        // Use the same text color as other header nav items
+        color: var(--clr-0);
+        line-height: 1;
+      }
+      .create-nav-plus {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: rem(18px);
+        height: rem(18px);
+        flex-shrink: 0;
+        ::v-deep svg {
+          width: 100%;
+          height: 100%;
+          display: block;
         }
+      }
+      &:hover .create-nav-link-inner {
+        color: #262626;
       }
     }
     
     .release-actions {
+      .nav-items.flex-1 {
+        min-width: 0;
+      }
+
       .create-links {
         font-size: em(18px);
       }
+
       .filters {
-        font-size: em(16px);
-        >*, .nav-item {
-          // height: 100%;
-          padding: em(10px);
-          transition: 0.1s;
-          &:hover {
-            // background-color: rgba(32, 144, 212, 0.04);
-            // color: var(--clr-0);
-            // background-color: var(--clr-4-l-50) !important;
-            border-top: em(6px) solid var(--clr-4);
-            padding-top: em(4px);
+        // Tabs can wrap within their area so header stays one row; nav size responds instead of search collapsing
+        flex: 0 1 auto;
+        min-width: 0;
+        flex-wrap: wrap;
+        align-content: center;
+        row-gap: rem(2px);
+        font-size: 16px;
+        font-weight: 600;
+        gap: 0;
+        > *,
+        .nav-item {
+          position: relative;
+          padding: em(10px) em(12px);
+          // Match header nav text color with other nav items
+          color: var(--clr-0);
+          text-decoration: none;
+          transition: color 0.15s ease;
+          &::after {
+            content: '';
+            position: absolute;
+            left: em(8px);
+            right: em(8px);
+            top: 0;
+            height: 0;
+            // Use brand accent for active/hover underline instead of fixed red
+            background-color: var(--clr-4);
+            transition: height 0.12s ease;
           }
-        }
-        &:not(:hover) {
-          >*, .nav-item {
-            &.selected {
-              border-top: em(6px) solid var(--clr-4);
-              padding-top: em(4px);
-              font-weight: bold
-            }
+          &:hover::after,
+          &.selected::after {
+            height: 8px;
+          }
+          &.selected {
+            font-weight: 600;
           }
         }
       }
 
-      .btn {
-        color: var(--clr-0);
-        background-color: var(--clr-4);
+      // Responsive sizing for left (tabs) and right (create) areas — search keeps its width band
+      @media (max-width: 1500px) and (min-width: $small-screen-break) {
+        .create-links .create-nav-link-inner {
+          font-size: 16px;
+        }
+        .create-links .create-nav-link {
+          gap: em(4px);
+        }
+        .filters {
+          font-size: 15px;
+        }
+        .filters > *,
+        .filters .nav-item {
+          padding-inline: em(8px);
+        }
+        .nav-items.flex-1 {
+          column-gap: 20px;
+        }
+      }
+
+      @media (max-width: 1350px) and (min-width: $small-screen-break) {
+        .create-links .create-nav-link-inner {
+          font-size: 15px;
+        }
+        .create-links .create-nav-link {
+          gap: em(3px);
+        }
+        .filters {
+          font-size: 14px;
+        }
+        .filters > *,
+        .filters .nav-item {
+          padding: em(6px) em(6px);
+        }
+        .nav-items.flex-1 {
+          column-gap: 16px;
+        }
+      }
+
+      @media (max-width: 1250px) and (min-width: $small-screen-break) {
+        .create-links .create-nav-link-inner {
+          font-size: 14px;
+        }
+        .filters {
+          font-size: 13px;
+        }
+        .filters > *,
+        .filters .nav-item {
+          padding: em(4px) em(5px);
+        }
+        .nav-items.flex-1 {
+          column-gap: 12px;
+        }
       }
     }
 
     .logged-user-preview {
       background-color: unset;
-      // color: black;
-      --preview-clr: var(--clr-2) !important;
+      // Use brand accent for the avatar icon so it looks consistent
+      // across light (HOT) and dark (YES) themes.
+      --preview-clr: var(--clr-4) !important;
       @media (max-width: $small-screen-break) {
         .actions-section {
           display: none;
@@ -427,8 +614,8 @@ export default {
         .selected-preview {
           flex-direction: row-reverse;
           img {
-            height: $header-height;
-            width: $header-height;
+            height: rem(84px);
+            width: rem(84px);
             background: unset;
           }
         }

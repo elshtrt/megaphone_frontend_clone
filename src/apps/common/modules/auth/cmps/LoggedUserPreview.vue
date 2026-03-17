@@ -1,5 +1,5 @@
 <template>
-  <div v-if="loggedUser" :style="{'--preview-clr': theme?.colors?.[0] || 'black'}" class="logged-user-preview flex column gap5 space-around">
+  <div v-if="loggedUser" :style="{'--preview-clr': 'var(--clr-1)'}" class="logged-user-preview flex column gap5 space-around">
     <div class="flex align-center space-between gap5">
       <span class="wellcome-msg">{{$t('hello')}}, {{`${loggedUser.firstName} ${loggedUser.lastName}`}}</span>
       <div class="actions-section" @click="showActionsModal = !showActionsModal" @mouseoverr="showActionsModal = true" @mouseleavee="showActionsModal = false">
@@ -92,7 +92,8 @@ export default {
     width: 100%;
     // .avatar {
     position: relative;
-    z-index: 11;
+    // Keep this below the fixed app header so the logo bar is never overlapped
+    z-index: 1;
     .avatar {
       width: em(30px);
       height: em(30px);

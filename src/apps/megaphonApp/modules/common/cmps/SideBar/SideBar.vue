@@ -226,18 +226,24 @@ export default {
     .main-sidebar {
       height: calc(100vh - #{$header-height}); //  - 22px
       max-height: calc(100vh - #{$header-height}); //  - 22px
+      // Ensure the entire sidebar uses the brand background in all org themes
+      background-color: var(--clr-1);
       .side-bar-content {
         max-height: calc(100% - #{em(40px)});
         height: calc(100% - #{em(40px)});
         overflow-y: auto;
-        overflow-x: unset;
+        // Prevent horizontal scrolling in the sidebar
+        overflow-x: hidden;
         flex: 1;
         justify-content: start;
+        // Make the whole sidebar content area use the brand background,
+        // so there are no stray white/grey bands between sections.
+        background-color: var(--clr-1);
         // height: 0px;
         // flex-grow: 1;
         // overflow-y: auto;
       }
-      color: var(--clr-4);
+      color: var(--clr-0);
       position: sticky;
       top: calc(#{$header-height} + 0px);
       
@@ -267,33 +273,96 @@ export default {
         border-bottom: 1px solid rgba(128, 128, 128, 0.3);
         .nav-item {
           width: 100%;
+          display: flex;
+          align-items: center;
+          padding: em(10px) em(12px);
+          border-radius: 0;
+          color: var(--clr-0); // neutral text
+          // Let the sidebar own the background so the whole column is brand-colored
+          background-color: transparent;
+
+          .svg-parrent {
+            fill: currentColor; // will use brand color below
+          }
+
+          // Selected page row: slightly lifted brand tone + brand border
+          &.selected,
+          &.router-link-exact-active {
+            background-color: color-mix(in srgb, var(--clr-1) 80%, #ffffff 20%);
+            border-inline-start: em(3px) solid var(--clr-4);
+            color: var(--clr-0);
+          }
         }
       }
 
+      // Top "hello, user / role" strip uses brand background
       .logged-user-preview {
-          padding: em(10px);
-          // font-size: em(12px);
+        padding: em(14px) em(12px);
+        background-color: var(--clr-4);
+        color: var(--clr-1);
+
+        // Ensure the little person icon matches Figma (white on red)
+        .svg-parrent {
+          color: var(--clr-1);
+          fill: currentColor;
+        }
       }
 
-      .svg-parrent {
-        // height: 0.8em;
-        width: 1em;
+      // Generic rule: all sidebar icons (outside the user strip) use brand color
+      .side-bar-content .svg-parrent {
+        // Match Figma 24x24 icon frame, avoid extra scaling
+        width: rem(24px);
+        height: rem(24px);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        // Use brand color for all sidebar icons; specific SVGs can still control stroke.
+        color: var(--clr-4);
+      }
+      .side-bar-content .svg-parrent * {
+        // Let the SVG control stroke details (width / presence) so it matches Figma exactly.
+        fill: currentColor !important;
+      }
+      // Normalize all sidebar icon drawings to ~18x18 inside the 24x24 frame
+      .side-bar-content .svg-parrent svg {
+        max-width: rem(18px);
+        max-height: rem(18px);
+        width: 100%;
+        height: 100%;
+      }
+
+      // Force brand-colored icons specifically for the right nav (CostumeNavBar),
+      // while keeping the text labels neutral.
+      .costume-nav-bar .svg-parrent {
+        color: var(--clr-4) !important;
+      }
+      .costume-nav-bar .svg-parrent * {
+        // Let the SVG control its own stroke; only inherit the Figma red fill.
+        fill: currentColor !important;
       }
 
       // .nav-item-msg {}
   
       .nav-list-item, .nav-item {
-        // font-size: em(12px);
+        // Force neutral text color and regular weight for labels,
+        // even if global utility classes (like clr-4, bold_) are applied.
+        &, a, span {
+          color: var(--clr-0) !important;
+          font-weight: 400 !important;
+        }
+        // Keep a very light hover only for non brand-backed rows;
+        // the right nav rows already sit on brand background.
         &:hover {
-          background-color: var(--clr-4-l-50) !important;
-          color: var(--clr-1);
+          background-color: rgba(255, 255, 255, 0.04) !important;
         }
       }
       .organization-list~.nav-item-preview {
           padding-block-start: 20px;
         }
       .nav-item-preview {
-
+        &.organization-preview {
+          background-color: transparent;
+        }
         .toggle-arrow {
           transition: 0.3s;
           width: 0.7em;
@@ -302,17 +371,9 @@ export default {
             transform: rotate(0deg);
           }
         }
-        &.selected {
-          .item-header {
-            background-color: var(--clr-4);
-            // background-color: var(--clr-3);
-            color: var(--clr-1);
-          }
-          .router-link-exact-active {
-            // background-color: rgba(147, 214, 254, 0.3);
-            background-color: var(--clr-4-l-50);
-            color: var(--clr-1);
-          }
+        .item-header {
+          // Let the brand background from .side-bar-content show through
+          background-color: transparent;
         }
         // &.opened {
         //   .toggle-arrow {
@@ -342,20 +403,14 @@ export default {
       }
   
       .nav-list-item, .nav-item {
-        height: em(40px);
-        // border-bottom: em(1px) solid lighten(#2090D4, 40);
-        // border-bottom: em(1px) solid var(--clr-4-l-40);
+        height: auto;
+        min-height: em(44px);
         border-bottom: em(1px) solid var(--clr-3-d-10);
         display: flex;
         align-items: center;
         cursor: pointer;
-        // padding-inline-start: em(5px);
-        padding: em(5px);
-  
-        // &.dropable {
-          // background-color: red;
-        // }
-  
+        padding-block: em(4px);
+        padding-inline: em(5px);
       }
       .inner-list-item, .nav-item {
         // padding-inline-start: em(38px);

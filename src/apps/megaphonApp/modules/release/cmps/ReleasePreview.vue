@@ -1,21 +1,67 @@
 <template>
   <component :is="isProducer && false? 'DragDiv' : 'div'" class="preview-container" :onDrag="() => toggleToSelectedReleases(true)">
-    <li class="release-preview flex column gap5" :class="{ selected_: selectedReleaseIds.includes(item._id) }" @click="handleClick">
-      <img class="release-img" :src="imgSrc" :alt="release.title" loading="lazy">
+    <li
+      ref="releasePreview"
+      class="release-preview flex column gap5"
+      :class="{ selected_: selectedReleaseIds.includes(item._id) }"
+      :style="previewVars"
+      @click="handleClick"
+    >
+      <div ref="releaseImgWrapper" class="release-img-wrapper">
+        <img class="release-img" :src="imgSrc" :alt="release.title" loading="lazy">
+        <p class="release-date-badge" v-if="badgeDateStr">
+          {{ badgeDateStr }}
+        </p>
+        <div v-if="!isUserOrgWatchOnly && !reportMode" class="actions-container">
+          <div class="actions">
+            <button
+              type="button"
+              :title="$t('watch')"
+              class="action-icon"
+              v-if="isProducer"
+              @click.stop="goToLandingPage"
+              @mouseenter="hoveredAction = 'eye'"
+              @mouseleave="hoveredAction = null"
+            >
+              <span class="action-icon-svg" v-html="hoveredAction === 'eye' ? cardSvgs.eye : PreviewActionsCard.eye"></span>
+            </button>
+            <router-link
+              :title="$t('edit')"
+              class="action-icon"
+              v-if="isProducer"
+              @mouseenter.native="hoveredAction = 'pencil'"
+              @mouseleave.native="hoveredAction = null"
+              @click.native.stop
+              :to="{ name: 'ReleaseEdit', params: { organizationId: item.organizationId, id: item._id } }"
+            >
+              <span class="action-icon-svg" v-html="hoveredAction === 'pencil' ? cardSvgs.pencil : PreviewActionsCard.pencil"></span>
+            </router-link>
+            <router-link
+              :title="$t('statsLocales.stat')"
+              class="action-icon"
+              v-if="isRoleInOrg('admin')"
+              @mouseenter.native="hoveredAction = 'stats'"
+              @mouseleave.native="hoveredAction = null"
+              :to="{ name: 'ReleaseReport', params: { organizationId: item.organizationId, id: item._id } }"
+            >
+              <span class="action-icon-svg" v-html="hoveredAction === 'stats' ? cardSvgs.statistics : PreviewActionsCard.statistics"></span>
+            </router-link>
+            <router-link
+              :title="$t('distributeLocales.distributeRelease')"
+              class="action-icon"
+              v-if="isProducer"
+              @mouseenter.native="hoveredAction = 'distribute'"
+              @mouseleave.native="hoveredAction = null"
+              @click.native.stop
+              :to="{ name: 'ReleaseDistribution', params: { organizationId: item.organizationId, id: item._id } }"
+            >
+              <span class="action-icon-svg" v-html="hoveredAction === 'distribute' ? cardSvgs.distribute : PreviewActionsCard.distribute"></span>
+            </router-link>
+          </div>
+        </div>
+      </div>
       <p class="release-title">{{release.shortTitle || release.title}}</p>
         <!-- <p class="dist-title align-self-end_" v-if="item.distributedAt">{{$t('releaseLocales.distributedAt')}}: {{pretyDistributionTime}}</p> -->
-      <div v-if="!isUserOrgWatchOnly && !reportMode" class="actions-container flex column space-between align-end gap7 height-all">
-        <div class="actions flex column align-end gap5 space-between_ flex-1">
-          <button :title="$t('watch')" class="hover-pop flex align-center justify-center" v-if="isProducer" @click.stop="goToLandingPage"><div class="svg-parrent img" v-html="actionSvgs.eye"></div></button>
-          <router-link :title="$t('edit')" class="hover-pop flex align-center justify-center" v-if="isProducer" @click.stop="" :to="{ name: 'ReleaseEdit', params: { organizationId: item.organizationId, id: item._id } }" ><div class="svg-parrent img" v-html="actionSvgs.pencil"></div></router-link>
-          <!-- <router-link v-if="item.distributedAt" :to="{ name: 'ReleaseReport', params: { organizationId: item.organizationId, id: item._id } }" ><svg-parrent img :src="require('@/apps/megaphonApp/assets/images/PreviewActions/stats.svg')" alt=""></router-link> -->
-          <router-link :title="$t('statsLocales.stat')" class="hover-pop flex align-center justify-center" v-if="isRoleInOrg('admin')" :to="{ name: 'ReleaseReport', params: { organizationId: item.organizationId, id: item._id } }" ><div class="svg-parrent img" v-html="actionSvgs.stats"></div></router-link>
-          <router-link :title="$t('distributeLocales.distributeRelease')" class="hover-pop flex align-center justify-center" v-if="isProducer" @click.stop="" :to="{ name: 'ReleaseDistribution', params: { organizationId: item.organizationId, id: item._id } }" ><div class="svg-parrent img" v-html="actionSvgs.distribute"></div></router-link>
-          <p class="dist-title align-self-end_" v-if="item.distributedAt || true">{{pretyDistributionTime}}</p>
-        </div>
-        <!-- <FormInput class="select-checkbox" v-if="isProducer" type="checkbox" v-model="isSelected" @click.native.stop="val => toggleToSelectedReleases(false)"/> -->
-        <!--   -->
-      </div>
     </li>
   </component>
 </template>
@@ -27,7 +73,7 @@ import evManager from '@/apps/common/modules/common/services/event-emmiter.servi
 import { fixFileSrcToThumbnail } from '../../../../common/modules/common/services/file.service';
 import { organizationService } from '../../organization/services/organization.service';
 
-import  { getSvgs } from '../../../assets/images/svgs.js';
+import { getSvgs, PreviewActionsCard, getPreviewActionsCard } from '../../../assets/images/svgs.js'
 
 import config from '@/config';
 import FormInput from '../../../../common/modules/common/cmps/FormInput.vue';
@@ -53,11 +99,22 @@ export default {
   },
   data() {
     return {
-      isSelected: false
+      isSelected: false,
+      PreviewActionsCard,
+      hoveredAction: null,
+      cardInlineSizePx: 190,
+      cardBlockSizePx: 126,
+      cardResizeObserver: null
     }
   },
   created() {
     this.isSelected = this.selectedReleaseIds.includes(this.item._id);
+  },
+  mounted() {
+    this.setupCardResizeObserver()
+  },
+  beforeDestroy() {
+    this.teardownCardResizeObserver()
   },
   computed: {
     // isAdmin() {
@@ -97,12 +154,117 @@ export default {
       return this.$store.getters['selectedTheme'];
     },
 
+    badgeTimestamp() {
+      if (this.reportMode && this.item.distributedAt) {
+        return this.item.distributedAt
+      }
+      if (!this.reportMode && (this.item._createdAt || this.item.createdAt)) {
+        return this.item._createdAt || this.item.createdAt
+      }
+      return null
+    },
+
+    badgeDateStr() {
+      if (!this.badgeTimestamp) return ''
+      return Utils.Time.getTimeStrAs(this.badgeTimestamp, 'date/month/year')
+    },
+
     actionSvgs() {
       const clr = this.selectedTheme?.colors?.[4] || 'black';
       return getSvgs(clr).PreviewActions; 
+    },
+
+    cardSvgs() {
+      const clr = this.selectedTheme?.colors?.[4] || '#CC0000';
+      return getPreviewActionsCard(clr);
+    },
+
+    previewVars() {
+      return {
+        '--card-inline-size': `${this.cardInlineSizePx}px`,
+        '--action-size': `${this.responsiveActionSizePx}px`,
+        '--action-gap': `${this.responsiveActionGapPx}px`,
+        '--actions-offset': `${this.responsiveActionsOffsetPx}px`
+      }
+    },
+
+    visibleActionsCount() {
+      if (this.isUserOrgWatchOnly || this.reportMode) return 0
+      let count = 0
+      if (this.isProducer) count += 3
+      if (this.isRoleInOrg('admin')) count += 1
+      return count
+    },
+
+    responsiveActionSizePx() {
+      const min = 20
+      const max = 48
+      const baseSize = Math.max(min, Math.min(max, this.cardInlineSizePx * 0.113))
+      const baseGap = this.responsiveActionGapBasePx
+      const count = this.visibleActionsCount
+      if (count <= 0) return baseSize
+
+      // Keep enough room between top actions and bottom date on short cards
+      const verticalSafety = 32
+      const availableHeight = Math.max(0, this.cardBlockSizePx - verticalSafety)
+      const required = count * baseSize + (count - 1) * baseGap
+      if (required <= availableHeight || required === 0) return baseSize
+
+      const scale = availableHeight / required
+      return Math.max(20, baseSize * scale)
+    },
+
+    responsiveActionGapBasePx() {
+      const min = 4
+      const max = 10
+      return Math.max(min, Math.min(max, this.cardInlineSizePx * 0.0235))
+    },
+
+    responsiveActionGapPx() {
+      const baseGap = this.responsiveActionGapBasePx
+      const baseSize = Math.max(20, Math.min(48, this.cardInlineSizePx * 0.113))
+      const count = this.visibleActionsCount
+      if (count <= 1) return baseGap
+
+      const verticalSafety = 32
+      const availableHeight = Math.max(0, this.cardBlockSizePx - verticalSafety)
+      const required = count * baseSize + (count - 1) * baseGap
+      if (required <= availableHeight || required === 0) return baseGap
+
+      const scale = availableHeight / required
+      return Math.max(2, baseGap * scale)
+    },
+
+    responsiveActionsOffsetPx() {
+      // keep compact on tiny cards, breathe on larger cards
+      return Math.max(6, Math.min(12, this.cardInlineSizePx * 0.025))
     }
   },
   methods: {
+    setupCardResizeObserver() {
+      if (!window.ResizeObserver) return
+      const cardEl = this.$refs.releasePreview
+      const imageEl = this.$refs.releaseImgWrapper
+      if (!cardEl) return
+
+      this.cardResizeObserver = new ResizeObserver(entries => {
+        entries?.forEach(entry => {
+          if (!entry) return
+          const { width, height } = entry.contentRect || {}
+          if (entry.target === cardEl && width > 0) this.cardInlineSizePx = Math.round(width)
+          if (entry.target === imageEl && height > 0) this.cardBlockSizePx = Math.round(height)
+        })
+      })
+      this.cardResizeObserver.observe(cardEl)
+      if (imageEl) this.cardResizeObserver.observe(imageEl)
+    },
+
+    teardownCardResizeObserver() {
+      if (!this.cardResizeObserver) return
+      this.cardResizeObserver.disconnect()
+      this.cardResizeObserver = null
+    },
+
     isRoleInOrg(role) {
       return organizationService.isUserRoleInOrg(this.organization?._id, role, this.loggedUser);
     },
@@ -144,19 +306,36 @@ export default {
       // width: 90vw;
       width: 100%;
     }
-    --height: #{em(160px)};
     --btn-size: #{em(33px)};
+    // Cap action icons on very wide/large cards (flex fill otherwise grows without limit)
+    --action-btn-max: #{em(48px)};
     cursor: pointer;
-    .release-img {
-      // height: em(130px);
-      height: var(--height);
+    transition: opacity 0.2s ease;
+    .release-img-wrapper {
+      position: relative;
       width: 100%;
-      // aspect-ratio: 3 / 2;
+      aspect-ratio: 3 / 2;
+      border-radius: em(10px);
+      overflow: hidden;
+      // --btn-size kept for any other consumers; action buttons use flex fill below
+      --btn-size: #{em(28px)};
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.3), transparent 55%);
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        pointer-events: none;
+      }
+    }
+    .release-img {
+      display: block;
+      width: 100%;
       object-fit: cover;
     }
     @media (max-width: $small-screen-break) {
-      // height: em(200px);
-      --height: #{em(200px)} !important;
+      // keep original responsive height/aspect-ratio behavior from parent grid
     }
     .dist-title {
       font-size: em(12px);
@@ -164,77 +343,82 @@ export default {
     p.release-title {
       word-wrap: break-word;
       font-size: em(16px);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2; // max 2 lines
+      -webkit-box-orient: vertical;
+      white-space: normal;
     }
 
+    .release-date-badge {
+      position: absolute;
+      left: var(--actions-offset, #{em(6px)});
+      bottom: var(--actions-offset, #{em(6px)});
+      padding: 0;
+      background: none;
+      border-radius: 0;
+      color: #ffffff;
+      font-size: em(14px);
+      font-weight: 400;
+      text-shadow: 0 0 em(2px) rgba(0, 0, 0, 0.45);
+      z-index: 2;
+    }
+
+    // Icons: top-left, responsive size with min/max, date bottom-left
     .actions-container {
       position: absolute;
-      // top: em(10px);
-      // inset-inline-end: em(10px);
-      padding: em(6px);
-
-      top: 0;
-      inset-inline-end: 0;
-      height: var(--height);
-      // @media (max-width: $small-screen-break) {
-      //   height: em(200px);
-      // }
-      width: 100%;
-      .dist-title {
-        position: relative;
-        z-index: 1;
-        padding: em(3px);
-        color: white;
-        font-size: em(14px);
-        height: var(--btn-size) !important;
-        display: flex;
-        align-items: flex-end;
-        // background-color: rgba(0, 0, 0, 0.3);
-        // background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.3));
+      top: var(--actions-offset, #{em(6px)});
+      left: var(--actions-offset, #{em(6px)});
+      right: auto;
+      bottom: auto;
+      width: auto;
+      @media (min-width: $small-screen-break) {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
       }
       .actions {
         position: relative;
         z-index: 1;
-        color: var(--clr-4);
-        a, button, .form-input-checkbox_, .form-input-checkbox .input {
-          &:not(.input) {
-            background-color: var(--clr-1);
-          }
-          box-shadow: $light-shadow;
-          // width: var(--btn-size) !important;
-          aspect-ratio: 1 / 1;
-          height: var(--btn-size) !important;
-          max-height: 50px;
-          // padding: em(2px);
-          @media (max-width: $small-screen-break) {
-            // width: em(30px) !important;
-            // height: em(30px) !important;
-            // --btn-size: #{em(30px)} !important;
-          }
-          // img, .img {
-          //   // display: flex;
-          //   // align-items: center;
-          //   // justify-content: center;
-          //   // text-align: center;
-          //   // width: 100%;
-          //   // height: 100%;
-          //   color: var(--clr-4);
-          // }
-          .svg-parrent {
-            width: 65%;
-            height: 65%;
-          }
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        // gap scales with card width and stays in a safe range
+        gap: var(--action-gap, #{em(4px)});
+      }
+      .action-icon {
+        display: block;
+        padding: 0;
+        margin: 0;
+        border: none;
+        background: none;
+        cursor: pointer;
+        line-height: 0;
+        text-decoration: none;
+        color: inherit;
+        // responsive size: ~24px on small cards up to ~48px on large cards
+        width: var(--action-size, #{em(20px)});
+        height: var(--action-size, #{em(20px)});
+        flex-shrink: 0;
+        .action-icon-svg {
+          display: block;
+          width: 100%;
+          height: 100%;
+          aspect-ratio: 1;
+          transition: filter 0.2s ease, opacity 0.2s ease;
+          // OFF state: use neutral SVG colors as-is
+          filter: none;
+        }
+        .action-icon-svg svg {
+          display: block;
+          width: 100%;
+          height: 100%;
         }
       }
-      &::after {
-        content: "";
-        position: absolute;
-        z-index: 0;
-        bottom: 0;
-        width: 100%;
-        height: 30%;
-        bottom: 0;
-        inset-inline-end: 0;
-        background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.2));
+      a.action-icon {
+        -webkit-tap-highlight-color: transparent;
       }
     }
 
@@ -248,7 +432,15 @@ export default {
       outline: em(3px) solid #2771A4;
     }
 
-    
+    @media (min-width: $small-screen-break) {
+      &:hover .release-img-wrapper::after {
+        opacity: 1;
+      }
+      &:hover .actions-container {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
   }
 }
 </style>

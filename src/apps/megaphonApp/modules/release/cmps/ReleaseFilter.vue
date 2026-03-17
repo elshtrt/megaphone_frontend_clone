@@ -1,48 +1,56 @@
 <template>
-  <form @submit.prevent="emitFilter" class="release-filter inner-page-header width-all flex align-center space-between gap20 wrap">
-    <!-- <FormInput @change="emitFilter" type="select" placeholder="type" :itemsMap="filterTypes" v-model="filterBy.filter.params['licenseType']" /> -->
-    
-    <FormInput class="search" placeholder="search" v-model="filterBy.filter.search" iconPos="left" v-if="!isScreenWide || inludeSearchInput">
-      <button>
-        <div v-html="searchImg" class="filter-icon-img svg-parrent"></div>
-        <!-- <img class="filter-icon-img" :src="require('@/apps/clientApps/agam/assets/images/search.svg')"/> -->
+  <form
+    @submit.prevent="emitFilter"
+    class="release-filter inner-page-header width-all flex align-center space-between gap20 wrap"
+  >
+    <!-- Left: filters row -->
+    <div class="release-filter-main flex align-center justify-start gap20">
+      <!-- Funnel / clear -->
+      <button type="button" class="filter-icon-btn" @click="setSortKey('')">
+        <div v-html="svgs.icons.sort" class="svg-parrent sort-svg"></div>
       </button>
-    </FormInput>
-    <div class="ph" v-else></div>
-    <ToggleModalOnlyForSmallScreen>
-      <template #toggler>
-        <div class="btn">
-          {{$t('filter')}}
-        </div>
-      </template>
-      <div class="filter-items flex-1 flex align-center_ space-between gap15 wrap" :class="{column: !isScreenWide}">
-        <template v-if="org && org.innerFilters && org.innerFilters.length">
-          <FormInput
-            v-for="(currFilterItem, idx) in org.innerFilters" :key="idx"
-            type="select"
-            :placeholder="currFilterItem.title"
-            :items="currFilterItem.options.map(c => ({label: c.label, value: (c.value === ''? undefined : c.value)}))"
-            v-model="filterBy.filter.params[currFilterItem.field]"
-            @change="emitFilter"
-          />
-        </template>
-        <!-- <button @click="setSortKey('')">
-          <div v-html="svgs.icons.sort" class="svg-parrent sort-svg"></div>
-        </button> -->
-        <FormInput class="width-content" @change="setDateRange" type="select" placeholder="releaseLocales.allYears" :items="yearsOpts" v-model="dateSelectVal" />
-        <ToggleBtns class="sorters flex gap10" :options="[
-          /*{img: require('@/apps/megaphonApp/assets/images/sort.svg'), value: ''},*/
-          {html: `<div title='${$t('clear')}' class='svg-parrent sort-svg'>${svgs.icons.sort}</div>`, value: ''},
-          {label: $t('date'), value: '_createdAt' || 'publishedAt'},
-          {label: $t('A-Z'), value: 'releaseData.title'},
-        ]" v-model="filterBy.simpleSort" @input="setSortKey" />
-        <!-- <div class="flex align-center gap20">
-              
-        </div> -->
-        <FormInput v-if="selectedReleaseIds.length && isRoleInOrg('producer')" @change="addToFolder" type="select" placeholder="releaseLocales.addToFolder" :items="foldersOpts" v-model="folderVal" />
-      </div>
-    </ToggleModalOnlyForSmallScreen>
-    <!-- <button @click="emitFilter">{{$t('filter')}}</button> -->
+
+      <!-- Years dropdown -->
+      <FormInput
+        class="years-select"
+        @change="setDateRange"
+        type="select"
+        placeholder="releaseLocales.allYears"
+        :items="yearsOpts"
+        v-model="dateSelectVal"
+      />
+
+      <!-- Thin separator -->
+      <span class="filter-separator"></span>
+
+      <!-- Date tab -->
+      <button
+        type="button"
+        class="filter-tab"
+        :class="{ active: filterBy.simpleSort === '_createdAt' }"
+        @click="setSortKey('_createdAt')"
+      >
+        {{ $t('date') }}
+      </button>
+
+      <!-- Thin separator -->
+      <span class="filter-separator"></span>
+
+      <!-- A‑Z tab -->
+      <button
+        type="button"
+        class="filter-tab"
+        :class="{ active: filterBy.simpleSort === 'releaseData.title' }"
+        @click="setSortKey('releaseData.title')"
+      >
+        {{ $t('A-Z') }}
+      </button>
+    </div>
+
+    <!-- Right: page title -->
+    <h2 v-if="pageTitle" class="release-page-title">
+      {{ pageTitle }}
+    </h2>
   </form>
 </template>
 
@@ -133,6 +141,17 @@ export default {
     },
     svgs() {
       return getSvgs('var(--clr-0)');
+    },
+    pageTitle() {
+      if (!this.org) return '';
+      const page = this.$route.query.page;
+      if (page == 0) {
+        return this.$t ? this.$t('releaseLocales.releases') : '';
+      }
+      const route = this.org.routes?.find(c => c.name === page);
+      if (route?.name) return route.name;
+      if (this.$t) return this.$t('releaseLocales.releases');
+      return '';
     }
   },
   methods: {
@@ -221,6 +240,9 @@ export default {
 }
 .megaphon-app {
   .release-filter {
+    margin-bottom: em(20px);
+    flex-direction: row;
+    direction: ltr; // force LTR so first child is left, second is right
     // .toggle-btns button {
     //   color: var(--clr-0);
     // }
@@ -234,6 +256,24 @@ export default {
         }
       }
     }
+    .release-page-title {
+      font-size: em(22px);
+      font-weight: 600;
+      color: var(--clr-0);
+      text-align: end;
+    }
+
+
+    .filter-icon-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .form-input-select {
       min-width: unset;
       .input {
@@ -269,6 +309,33 @@ export default {
       }
     }
 
+    .release-filter-main {
+      direction: rtl;
+    }
+
+    .filter-tab {
+      background: none;
+      border: none;
+      padding: 0 em(6px);
+      font-size: em(15px);
+      color: #A0A0A0;
+      cursor: pointer;
+      border-bottom: em(2px) solid transparent;
+    }
+
+    .filter-tab.active {
+      font-weight: 600;
+      color: var(--clr-0);
+      border-bottom-color: var(--clr-4);
+    }
+
+    .filter-separator {
+      display: inline-block;
+      height: em(18px);
+      border-inline-start: 1px solid #E7E7E7;
+      margin-inline: em(8px);
+    }
+
     select {
       width: em(100px);
     }
@@ -288,6 +355,14 @@ export default {
   
         // border-radius: 0;
       }
+    }
+  }
+
+  // On mobile, center the inner header / filter bar instead of spacing between
+  @media (max-width: $small-screen-break) {
+    .release-filter.inner-page-header {
+      justify-content: center !important;
+      text-align: center;
     }
   }
 }

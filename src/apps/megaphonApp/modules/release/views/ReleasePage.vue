@@ -173,7 +173,7 @@ export default {
     },
     firstPageRoute() {
       return { query: { ...this.$route.query, page: this.allAuthRoutes?.[0]?.name || '' } };
-    },
+    }
   },
   created() {
     // this.getAllReleases(); // header emits filter when creates => loading releases;
@@ -223,34 +223,6 @@ export default {
       overflow: unset;
       .item-list {
         overflow-y: unset;
-        
-        .preview-container {
-          // --btn-size: #{em(35px)};
-          .release-preview {
-            --btn-size: 18% !important;
-          }
-        }
-        // @media (min-width: 1500px) {
-        @media (min-width: 1175px) {
-          grid-template-columns: 1fr 1fr 1fr 1fr 1fr !important;
-          .preview-container {
-            // --btn-size: #{em(35px)};
-            // .release-preview {
-            //   --btn-size: 18% !important;
-            // }
-            img, .actions-container {
-              width: 100%;
-              height: unset;
-              flex: 1;
-              aspect-ratio: 3 / 2;
-            }
-            .release-title {
-              
-              // font-size: 0.2% !important;
-              
-            }
-          }
-        }
         .release-preview {
           // --height: #{em(200px)} !important;
           // --height: 80% !important;
@@ -259,7 +231,10 @@ export default {
           //   --btn-size: #{em(28px)};
           // }
         }
-        @media (max-width: 1500px) {
+        @media (min-width: 1446px) {
+          grid-template-columns: repeat(5, 1fr);
+        }
+        @media (max-width: 1445px) {
           grid-template-columns: repeat(auto-fill, minmax(12.5em, 1fr));
         }
         @media (max-width: $small-screen-break) {

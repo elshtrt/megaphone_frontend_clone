@@ -12,12 +12,27 @@
 html {
 }
 
+// Figma NAV bar height — layout offset must match fixed header (no Inter font; Rubik only)
+$megaphon-header-height: rem(84px);
+
 .megaphon-app {
-  // font-size: rem(15px);
   .app-header {
-    background-color: #F2F2F2;
+    // Use theme header background instead of fixed grey
+    background-color: var(--clr-3, #f0f0f0);
+    height: $megaphon-header-height;
+    min-height: $megaphon-header-height;
+    // Keep a fixed header height across breakpoints so the active tabs
+    // stay attached to the top edge and don't \"drop\" under 1300px.
   }
-  font-family: Rubik-local,Rubik,sans-serif;
+  .app-main {
+    // Header is fixed in layout; align main content start directly under it
+    margin-top: $megaphon-header-height;
+    min-height: calc(100vh - #{$megaphon-header-height});
+  }
+  .inner-app {
+    min-height: calc(100vh - #{$megaphon-header-height});
+  }
+  font-family: Rubik-local, Rubik, sans-serif;
 }
 
 

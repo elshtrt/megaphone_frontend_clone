@@ -1,10 +1,22 @@
 <template>
     <div class="pagination-btns flex column align-center gap20 ltr_ width-all" v-if="paginationData">
       <div class="navigator-container row-reverse flex wrap align-center space-between gap40 width-all">
-        <div class="flex align-center gap5 ltr" v-if="!noLimitSelection">
-          <FormInput type="select" labell="Per page:" v-model="paginationData.limit" @change="updateLimit" :items="[15,30,50,100,150,200,500]" class="align-center gap15 count-select" :listUp="true"/>
-          <span class="out-of-span">/</span>
-          <span class="total-span">{{total}}</span>
+        <div class="flex align-center gap5" v-if="!noLimitSelection">
+          <FormInput
+            type="select"
+            v-model="paginationData.limit"
+            @change="updateLimit"
+            :items="[15,30,50,100,150,200,500]"
+            class="align-center gap15 count-select"
+            :listUp="true"
+          />
+          <span class="pagination-label">
+            תוכניות לעמוד
+          </span>
+          <span class="pagination-separator"></span>
+          <span class="pagination-summary">
+            {{ pageStart }}–{{ pageEnd }} מתוך {{ total }}
+          </span>
         </div>
         <div class="navigator">
           <div class="page-buttons" :class="{ disable: (page <= 0) }">
@@ -133,6 +145,15 @@ export default {
       // return Math.ceil(this.total/this.filterBy.pagination.limit);
       return Math.ceil(this.total/this.paginationData.limit);
     },
+    pageStart() {
+      if (!this.paginationData) return 0
+      return this.paginationData.page * this.paginationData.limit + 1
+    },
+    pageEnd() {
+      if (!this.paginationData) return 0
+      const rawEnd = (this.paginationData.page + 1) * this.paginationData.limit
+      return rawEnd > this.total ? this.total : rawEnd
+    },
     isLotsOfPages() {
       return this.totalPages > this.renderPagesLimit;
     },
@@ -208,14 +229,14 @@ export default {
   font-weight: 300;
 
   .form-input.form-input-select {
-      border-bottom: em(1px) solid var(--clr-0) !important;
-      width: fit-content;
-      min-width: unset;
+      border-bottom: 0;
+      width: auto;
+      min-width: 0;
       border: 0;
       .input, .actual-input {
         border: 0;
-        // width: em(80px);
-        // min-width: em(80px);
+        width: auto;
+        min-width: 0;
       }
       min-width: unset;
       .actual-input, .head {
@@ -225,10 +246,29 @@ export default {
       .input {
         .select {
           .head {
-            // background-color: unset !important;
+            background-color: unset !important;
           }
         }
       }
+    }
+
+    .pagination-label {
+      font-size: em(13px);
+      font-weight: 300;
+      color: #666666;
+    }
+
+    .pagination-summary {
+      font-size: em(13px);
+      font-weight: 300;
+      color: #666666;
+    }
+
+    .pagination-separator {
+      display: inline-block;
+      height: em(18px);
+      border-inline-start: 1px solid #E7E7E7;
+      margin-inline: em(6px);
     }
 
     .navigator {
@@ -269,7 +309,7 @@ export default {
         padding: 0 em(5px);
     }
 
-    .button, span {
+    .button {
         min-width: em(26px);
         // min-width: em(15px);
     }
