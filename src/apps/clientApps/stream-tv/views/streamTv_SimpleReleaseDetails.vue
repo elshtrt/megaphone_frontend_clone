@@ -1,6 +1,12 @@
 <template>
   <section v-if="release" class="simple-release-details flex column gap30">
-    <img class="hero-img" :src="fixFileSrcToThumbnail(release.releaseData.mainImage, release)" :alt="release.title"/>
+    <img
+      class="hero-img"
+      :class="heroImageFitClass"
+      :src="fixFileSrcToThumbnail(release.releaseData.mainImage, release)"
+      :alt="release.title"
+      @load="onHeroImageLoad"
+    />
     <div class="inner-container flex column space-between flex-1 gap30">
       <ReleaseTabView :release="release" :tabView="true" :hideTabs="hideTabs" :mapTabs="mapTabs">
         <!-- <router-link v-if="!isDirectMode" :to="{ name: 'DirectReleaseDetails', params: {id: $route.params.id} }" target="_blank" class="tab-link align-self-end">
@@ -29,6 +35,11 @@ import  { getSvgs } from '@/assets/images/svgs.js';
 export default {
   components: { ReleaseTabView },
   name: 'streamTv_SimpleReleaseDetails',
+  data() {
+    return {
+      heroImageRatio: null
+    }
+  },
   props: {
     release: {
       type: Object,
@@ -37,6 +48,11 @@ export default {
   },
   methods: {
     fixFileSrcToThumbnail,
+    onHeroImageLoad(ev) {
+      const img = ev?.target
+      if (!img?.naturalWidth || !img?.naturalHeight) return
+      this.heroImageRatio = img.naturalWidth / img.naturalHeight
+    },
     
     mapTabs(tab) {
       if (tab === 'comunicat') {
@@ -46,6 +62,11 @@ export default {
     }
   },
   computed: {
+    heroImageFitClass() {
+      if (!this.heroImageRatio) return 'hero-fit-cover'
+      // Keep edge-to-edge for regular landscape uploads; use contain only for very tall images
+      return this.heroImageRatio >= 1.2 ? 'hero-fit-cover' : 'hero-fit-contain'
+    },
     lastSeenGroupRelease() {
       return this.$store.getters['release/lastSeenGroupRelease'];
     },
@@ -82,8 +103,36 @@ export default {
 
     .hero-img {
       width: 100%;
-      // height: em(500px);
-      height: 70vh;
+      /* Smallest widths: more cramped hero */
+      height: 43vh;
+      background-color: #000;
+      display: block;
+
+      /* Medium widths: gradually taller hero (up to ~55vh before desktop) */
+      @media (min-width: #{rem(600px)}) {
+        height: 49vh;
+      }
+      @media (min-width: #{rem(800px)}) {
+        height: 55vh;
+      }
+    }
+
+    .hero-fit-cover {
+      object-fit: cover;
+      object-position: center 25%;
+
+      /* Desktop: final, slightly taller hero (~64–65vh) */
+      @media (min-width: #{rem(1024px)}) {
+        height: 64vh;
+      }
+
+      @media (max-width: $small-screen-break) {
+        object-position: center center;
+      }
+    }
+
+    .hero-fit-contain {
+      object-fit: contain;
       object-position: center center;
     }
 

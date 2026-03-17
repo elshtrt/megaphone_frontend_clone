@@ -189,8 +189,12 @@ export default {
     max-width: rem(300px);
   }
 
-  .hero-img {
-    height: rem(500px) !important;
+  // Limit hero height only inside the releases slider / group release context,
+  // so single-release hero images can control their own height.
+  .group-release-details {
+    .hero-img {
+      height: rem(500px);
+    }
   }
   .hero-content {
     h2 {
