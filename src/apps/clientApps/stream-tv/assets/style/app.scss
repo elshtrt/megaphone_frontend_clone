@@ -34,8 +34,17 @@ $defaultAppFont: Inter, Arimo, Rubik, sans-serif;
   // }
 
   
+  .app-content .right {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
   .app-main {
-    margin-top: unset;
+    // Header is in normal flow (not fixed/overlay) — no extra top margin
+    margin-top: 0 !important;
+    flex: 1;
+    min-height: 0;
   }
 
   // .account-preview {

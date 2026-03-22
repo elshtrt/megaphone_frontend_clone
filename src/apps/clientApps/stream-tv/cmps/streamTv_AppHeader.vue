@@ -123,17 +123,19 @@ export default {
         font-size: em(15px);
       }
     }
-    position: absolute;
-    top: 0;
+    // In document flow below global .app-header { position: fixed } — stack above hero, not over it
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
     width: 100%;
     height: var(--header-height);
     min-height: unset;
     max-width: 100%;
-    // background-color: rgba(255, 255, 255, 0) !important;
-    background-color: rgba(0, 0, 0, 0.7) !important;
-    // background-color: $layout-black;
+    flex-shrink: 0;
+    z-index: 2;
+    background-color: var(--clr-1) !important;
     color: var(--clr-0);
-    // position: relative;
 
     // box-shadow: $light-shadow;
 
