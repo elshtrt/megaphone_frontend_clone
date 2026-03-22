@@ -86,6 +86,8 @@
           <FormInput type="checkbox" labelholder="organizationLocales.requireAuth" v-model="organizationToEdit.requireAuth"/>
           <FormInput type="checkbox" labelholder="organizationLocales.require2FactorAuth" v-if="organizationToEdit.requireAuth" v-model="organizationToEdit.require2FactorAuth"/>
           <FormInput type="checkbox" labelholder="organizationLocales.useVideoWaterMark" v-model="organizationToEdit.useVideoWaterMark"/>
+          <FormInput type="checkbox" labelholder="organizationLocales.useBurnedInWatermark" v-model="organizationToEdit.burnedInWatermarkEnabled"/>
+          <FormInput type="text" labelholder="organizationLocales.burnedInWatermarkText" v-model="organizationToEdit.burnedInWatermarkText"/>
         </div>
         
         <!-- NEW: Feature Flags Section -->
