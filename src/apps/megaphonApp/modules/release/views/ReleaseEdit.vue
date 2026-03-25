@@ -206,6 +206,7 @@ export default {
         await this.getOrg();
       }
       this.itemToEdit = await this.$store.dispatch({ type: 'release/loadItem', id: this.$route.params.id, organizationId: this.orgId });
+      const isNew = !this.itemToEdit._id
       if (!this.itemToEdit._id) {
         const loc = this.$store.getters['settings/uiConfig']?.locale || this.$store.getters.envManagement?.defaultLocale;
         if (loc) this.itemToEdit.design.locale = loc;
@@ -217,6 +218,27 @@ export default {
       for (let key in emptyDataItem) {
         if (this.itemToEdit.releaseData[key] === undefined) this.itemToEdit.releaseData[key] = emptyDataItem[key];
       }
+
+      // If release was created from the schema wizard, prefill 1 section instance per enabled section type.
+      // This matches the expectation that selecting both `images` and `links` shows both in the new release editor.
+      if (isNew) {
+        const sectionsField = this.dataFields.find(f => f?.fieldName === 'sections' && f?.type === 'LIST')
+        const currentSections = this.itemToEdit.releaseData?.sections
+        const hasSections = Array.isArray(currentSections) && currentSections.length > 0
+        if (!hasSections && Array.isArray(sectionsField?.fieldOpts) && sectionsField.fieldOpts.length) {
+          const initialSections = sectionsField.fieldOpts.map(optFields => createItemForDynamicForm(optFields))
+
+          // Optional: apply tabsOrder ordering (if schema template exists for this org+releaseType).
+          const tabsOrder = this.org?.schemaTemplates?.[this.releaseType]?.tabsOrder
+          if (Array.isArray(tabsOrder) && tabsOrder.length) {
+            const idxMap = new Map(tabsOrder.map((t, idx) => [t, idx]))
+            initialSections.sort((a, b) => (idxMap.has(a?._listItemType) ? idxMap.get(a._listItemType) : 999) - (idxMap.has(b?._listItemType) ? idxMap.get(b._listItemType) : 999))
+          }
+
+          this.itemToEdit.releaseData.sections = initialSections
+        }
+      }
+
       // Remove require2FA from releaseData if it exists there (it should be top-level)
       if (this.itemToEdit.releaseData.require2FA !== undefined) {
         if (this.itemToEdit.require2FA === undefined) {

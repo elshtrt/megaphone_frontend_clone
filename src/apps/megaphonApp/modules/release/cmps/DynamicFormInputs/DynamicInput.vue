@@ -1,7 +1,18 @@
 <template>
   <div class="dynamic-input flex gap30" v-if="dataFieldToRender" :class="`input-field-${dataFieldToRender.type}`">
-    <h3 class="ignore-theme-style" v-if="(!noTitle && dataFieldToRender.title) || ((dataFieldToRender.type === 'SEPARATOR') && dataFieldToRender.title)">{{tOrTitle(dataFieldToRender.title)}}</h3>
-    <div class="input-container" :class="{'flex-1': dataField.type?.toUpperCase() !== 'CHECKBOX', [dataField.type] : true, 'table-container flex': dataFieldToRender.type === 'TABLE'}">
+    <h3
+      class="ignore-theme-style"
+      v-if="(!noTitle && !dataFieldToRender.hideTitleFromUi && dataFieldToRender.title) || ((dataFieldToRender.type === 'SEPARATOR') && dataFieldToRender.title)"
+    >{{tOrTitle(dataFieldToRender.title)}}</h3>
+    <div
+      class="input-container"
+      :class="{
+        'flex-1': dataField.type?.toUpperCase() !== 'CHECKBOX',
+        [dataField.type]: true,
+        'table-container flex': dataFieldToRender.type === 'TABLE',
+        'flex align-center gap10': shouldRenderSectionTitleValueVisibilityToggle
+      }"
+    >
       <p v-if="cmpName === 'UNKNOWN'">UNKNOWN INPUT TYPE "{{dataFieldToRender.type}}"</p>
       <p v-else-if="cmpName === 'MESSAGE'">{{dataFieldToRender.message}}</p>
       <component
@@ -18,6 +29,19 @@
         @change="val => $emit('input', val, basePath)"
         @input="val => $emit('input', val, basePath)"
       />
+
+      <label
+        v-if="shouldRenderSectionTitleValueVisibilityToggle"
+        class="flex align-center gap10 ignore-theme-style"
+      >
+        <input
+          type="checkbox"
+          :checked="sectionTitleValueVisible"
+          @change="ev => $emit('input', ev.target.checked, sectionTitleValueVisiblePath)"
+        />
+        <span>{{$t('organizationLocales.releaseTitleValueVisibility.showTitleValue')}}</span>
+      </label>
+
       <div v-if="dataFieldToRender.type === 'ROW'" class="flex gap10 row-container">
         <DynamicInput
           v-for="field in dataFieldToRender.fields"
@@ -146,6 +170,21 @@ export default {
       svgs: getSvgs(),
       rowKeyMap: new WeakMap(),
       rowKeySeed: 0
+    }
+  },
+  computed: {
+    shouldRenderSectionTitleValueVisibilityToggle() {
+      const base = (this.basePath || '').toString()
+      return this.dataFieldToRender?.fieldName === 'title' && /^sections\.\d+\.title$/.test(base)
+    },
+    sectionTitleValueVisiblePath() {
+      const base = (this.basePath || '').toString()
+      return base.replace(/\.title$/, '.titleVisible')
+    },
+    sectionTitleValueVisible() {
+      if (!this.shouldRenderSectionTitleValueVisibilityToggle) return true
+      const val = this.getVal(this.parentItem, this.sectionTitleValueVisiblePath)
+      return val !== false
     }
   },
   methods: {

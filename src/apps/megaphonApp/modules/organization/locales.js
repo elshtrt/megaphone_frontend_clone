@@ -82,6 +82,45 @@ const en = {
       "clientApp": "client app",
       "newsletter": "Newsletter"
     }
+
+    ,
+    "templateWizard": {
+      "title": "Release template wizard (new org)",
+      "enableSchemaModeForOrg": "Enable schema mode for this org",
+      "startModeLabel": "Start mode",
+      "startBlank": "Blank",
+      "startFromDefaultTemplate": "Based on default template",
+
+      "stage1ChooseElements": "Stage 1: choose elements",
+      "stage1TitleField": "Title field",
+      "stage1SubTitleField": "Subtitle field",
+      "stage1MainImageField": "Main image field",
+      "stage1ContentField": "Content field",
+      "stage1SectionsField": "Sections",
+
+      "stage1SectionTypeTextItems": "Text items",
+      "stage1SectionTypeImages": "Images",
+      "stage1SectionTypeVideos": "Videos",
+      "stage1SectionTypeLinks": "Links",
+
+      "stage2LabelsAndShowHide": "Stage 2: labels + show/hide",
+      "stage2Label": "Label",
+      "stage2ShowTitle": "Show title",
+
+      "stage3SectionsOrder": "Stage 3: sections/tabs order",
+
+      "elements": {
+        "section": {
+          "textItems": "Text items",
+          "images": "Images",
+          "videos": "Videos",
+          "links": "Links"
+        }
+      }
+    },
+    "releaseTitleValueVisibility": {
+      "showTitleValue": "Show title value"
+    }
   },
   "musicArtistLocales": {
     "artistSettings": "Artist settings",
@@ -172,6 +211,44 @@ const he = {
       "producerApp": "אתר הפצה",
       "clientApp": "דף נחיתה",
       "newsletter": "ניוזלטר"
+    },
+
+    "templateWizard": {
+      "title": "אשף תבנית רליס (ארגון חדש)",
+      "enableSchemaModeForOrg": "הפעל מצב תבנית עבור ארגון זה",
+      "startModeLabel": "מצב התחלה",
+      "startBlank": "ריק",
+      "startFromDefaultTemplate": "מבוסס על תבנית ברירת מחדל",
+
+      "stage1ChooseElements": "שלב 1: בחר מרכיבים",
+      "stage1TitleField": "שדה כותרת",
+      "stage1SubTitleField": "שדה כותרת משנה",
+      "stage1MainImageField": "שדה תמונה ראשית",
+      "stage1ContentField": "שדה תוכן",
+      "stage1SectionsField": "מקטעים",
+
+      "stage1SectionTypeTextItems": "טקסטים",
+      "stage1SectionTypeImages": "תמונות",
+      "stage1SectionTypeVideos": "וידאו",
+      "stage1SectionTypeLinks": "קישורים",
+
+      "stage2LabelsAndShowHide": "שלב 2: כותרות ותצוגה",
+      "stage2Label": "כותרת",
+      "stage2ShowTitle": "הצג כותרת",
+
+      "stage3SectionsOrder": "שלב 3: סדר מקטעים וטאבים",
+
+      "elements": {
+        "section": {
+          "textItems": "טקסטים",
+          "images": "תמונות",
+          "videos": "וידאו",
+          "links": "קישורים"
+        }
+      }
+    },
+    "releaseTitleValueVisibility": {
+      "showTitleValue": "הצג כותרת"
     }
   },
   "musicArtistLocales": {

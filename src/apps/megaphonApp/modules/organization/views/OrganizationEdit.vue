@@ -8,6 +8,70 @@
         <p>{{$t(organizationToEdit.type === 'musicArtist' ? 'musicArtistLocales.artistName' : 'organizationLocales.name')}}</p>
         <FormInput type="text" :placeholder="organizationToEdit.type === 'musicArtist' ? 'musicArtistLocales.artistName' : 'organizationLocales.name'" v-model="organizationToEdit.name"/>
       </div>
+
+      <div class="flex column gap20 align-start" v-if="organizationToEdit.type !== 'musicArtist' && (isNewOrg || organizationToEdit.templateMode === 'schema')">
+        <div class="template-wizard-card">
+          <p class="template-wizard-title">{{$t('organizationLocales.templateWizard.title')}}</p>
+        <div class="flex gap20 wrap">
+          <FormInput
+            type="select"
+            labelholder="organizationLocales.templateWizard.startModeLabel"
+            :items="[
+              { label: 'organizationLocales.templateWizard.startBlank', value: 'blank' },
+              { label: 'organizationLocales.templateWizard.startFromDefaultTemplate', value: 'template' }
+            ]"
+            v-model="schemaWizard.startMode"
+          />
+          <FormInput
+            type="checkbox"
+            labelholder="organizationLocales.templateWizard.enableSchemaModeForOrg"
+            v-model="schemaWizard.enabled"
+          />
+        </div>
+
+        <div v-if="schemaWizard.enabled" class="flex column gap30 width-all">
+          <div class="flex column gap10">
+            <p class="template-wizard-section">{{$t('organizationLocales.templateWizard.stage1ChooseElements')}}</p>
+            <div class="flex column gap10">
+              <FormInput type="checkbox" labelholder="organizationLocales.templateWizard.stage1TitleField" v-model="schemaWizard.elements.title.enabled" :disabled="true"/>
+              <FormInput type="checkbox" labelholder="organizationLocales.templateWizard.stage1SubTitleField" v-model="schemaWizard.elements.subTitle.enabled" :disabled="true"/>
+              <FormInput type="checkbox" labelholder="organizationLocales.templateWizard.stage1MainImageField" v-model="schemaWizard.elements.mainImage.enabled" :disabled="true"/>
+              <FormInput type="checkbox" labelholder="organizationLocales.templateWizard.stage1ContentField" v-model="schemaWizard.elements.content.enabled" :disabled="true"/>
+              <FormInput type="checkbox" labelholder="organizationLocales.templateWizard.stage1SectionsField" v-model="schemaWizard.elements.sections.enabled"/>
+
+              <div v-if="schemaWizard.elements.sections.enabled" class="flex column gap10 template-wizard-divider">
+                <p class="template-wizard-subsection">{{$t('organizationLocales.templateWizard.elements.section.textItems')}}</p>
+                <FormInput type="checkbox" labelholder="organizationLocales.templateWizard.stage1SectionTypeTextItems" v-model="schemaWizard.sectionTypes.textItems.enabled"/>
+                <FormInput type="checkbox" labelholder="organizationLocales.templateWizard.stage1SectionTypeImages" v-model="schemaWizard.sectionTypes.images.enabled"/>
+                <FormInput type="checkbox" labelholder="organizationLocales.templateWizard.stage1SectionTypeVideos" v-model="schemaWizard.sectionTypes.videos.enabled"/>
+                <FormInput type="checkbox" labelholder="organizationLocales.templateWizard.stage1SectionTypeLinks" v-model="schemaWizard.sectionTypes.links.enabled"/>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex column gap10">
+            <p class="template-wizard-section">{{$t('organizationLocales.templateWizard.stage2LabelsAndShowHide')}}</p>
+            <div class="flex column gap15">
+              <div class="flex gap20 wrap align-center" v-for="el in schemaWizardElementRows" :key="el.key">
+                <p class="template-wizard-row-key">{{$t(el.labelKey)}}</p>
+                <FormInput type="text" labelholder="organizationLocales.templateWizard.stage2Label" v-model="el.state.label"/>
+                <FormInput type="checkbox" labelholder="organizationLocales.templateWizard.stage2ShowTitle" v-model="el.state.showTitle"/>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex column gap10" v-if="schemaWizard.elements.sections.enabled">
+            <p class="template-wizard-section">{{$t('organizationLocales.templateWizard.stage3SectionsOrder')}}</p>
+            <div class="flex column gap10">
+              <div class="flex gap10 align-center" v-for="(sec, idx) in sectionsOrderEffective" :key="sec">
+                <p class="template-wizard-row-key">{{$t(sectionTypeLabelKey(sec))}}</p>
+                <TableActionBtns :value="sectionsOrderEffective" :idx="idx" @input="val => updateSectionsOrderEffective(val)" />
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
       <div class="flex column gap20">
         <p>{{$t('organizationLocales.logo')}}</p>
         <FileUploader v-if="organizationToEdit._id" :uploadFolderName="organizationToEdit._id" :parentData="{col: 'organization', _id: organizationToEdit._id}" :viewAsImg="true" :value="organizationToEdit.logo" @input="val => imgUploaded(val, 'logo')" :rootItem="organizationToEdit"/>
@@ -390,6 +454,7 @@ import ToggleModal from '../../../../common/modules/common/cmps/ToggleModal.vue'
 import { ClientApps } from '../../../..';
 import ImageCrop from '../../release/cmps/DynamicFormInputs/ImageCrop.vue';
 import { alertService } from '@/apps/common/modules/common/services/alert.service';
+import { DEFAULT_SIMPLE_SCHEMA_TEMPLATE } from '../services/defaultOrgSchemaTemplates'
 
 
 import allDefaultThemes from '../../../themes/index';
@@ -402,12 +467,75 @@ export default {
       organizationToEdit: null,
       showDeveloperZone: false,
       allDomains: [],
+      isHydratingSchemaWizard: false,
 
       allDefaultThemes: allDefaultThemes.map(c => ({label: c.name, value: c})),
-      allTemplateTypes: templateUtils.getAllTemplateTypes()
+      allTemplateTypes: templateUtils.getAllTemplateTypes(),
+
+      schemaWizard: this.getEmptySchemaWizardState()
     }
   },
   computed: {
+    isNewOrg() {
+      return !this.organizationToEdit?._id
+    },
+    schemaWizardElementRows() {
+      const heroRows = [
+        {
+          key: 'title',
+          state: this.schemaWizard.elements.title,
+          labelKey: 'organizationLocales.templateWizard.stage1TitleField'
+        },
+        {
+          key: 'subTitle',
+          state: this.schemaWizard.elements.subTitle,
+          labelKey: 'organizationLocales.templateWizard.stage1SubTitleField'
+        },
+        {
+          key: 'mainImage',
+          state: this.schemaWizard.elements.mainImage,
+          labelKey: 'organizationLocales.templateWizard.stage1MainImageField'
+        },
+        {
+          key: 'content',
+          state: this.schemaWizard.elements.content,
+          labelKey: 'organizationLocales.templateWizard.stage1ContentField'
+        },
+      ]
+
+      const sectionRows = [
+        {
+          key: 'section:textItems',
+          state: this.schemaWizard.sectionTypes.textItems,
+          labelKey: 'organizationLocales.templateWizard.elements.section.textItems'
+        },
+        {
+          key: 'section:images',
+          state: this.schemaWizard.sectionTypes.images,
+          labelKey: 'organizationLocales.templateWizard.elements.section.images'
+        },
+        {
+          key: 'section:videos',
+          state: this.schemaWizard.sectionTypes.videos,
+          labelKey: 'organizationLocales.templateWizard.elements.section.videos'
+        },
+        {
+          key: 'section:links',
+          state: this.schemaWizard.sectionTypes.links,
+          labelKey: 'organizationLocales.templateWizard.elements.section.links'
+        }
+      ]
+
+      // Stage 2 should only show controls for enabled items.
+      const enabledHeroRows = heroRows.filter(r => r.state?.enabled)
+      const enabledSectionRows = sectionRows.filter(r => r.state?.enabled)
+
+      return this.schemaWizard.elements.sections.enabled ? [...enabledHeroRows, ...enabledSectionRows] : enabledHeroRows
+    },
+    sectionsOrderEffective() {
+      if (!this.schemaWizard.elements.sections.enabled) return []
+      return (this.schemaWizard.sectionsOrder || []).filter(sec => this.schemaWizard.sectionTypes?.[sec]?.enabled)
+    },
     isLoggedUserAdmin() {
       return this.loggedUser?.roles.includes('admin');
     },
@@ -470,6 +598,215 @@ export default {
     }
   },
   methods: {
+    getEmptySchemaWizardState() {
+      return {
+        enabled: true,
+        startMode: 'template', // 'blank' | 'template'
+        elements: {
+          title: { enabled: true, label: '', showTitle: false },
+          subTitle: { enabled: true, label: '', showTitle: false },
+          mainImage: { enabled: true, label: '', showTitle: false },
+          content: { enabled: true, label: '', showTitle: false },
+          sections: { enabled: true }
+        },
+        sectionTypes: {
+          textItems: { enabled: true, label: '', showTitle: false },
+          images: { enabled: true, label: '', showTitle: false },
+          videos: { enabled: true, label: '', showTitle: false },
+          links: { enabled: true, label: '', showTitle: false }
+        },
+        sectionsOrder: ['textItems', 'images', 'videos', 'links']
+      }
+    },
+    syncSchemaWizardDefaultsForStartMode(startMode) {
+      if (!this.schemaWizard) return
+
+      if (startMode === 'blank') {
+        this.schemaWizard.elements.title.label = ''
+        this.schemaWizard.elements.subTitle.label = ''
+        this.schemaWizard.elements.mainImage.label = ''
+        this.schemaWizard.elements.content.label = ''
+        this.schemaWizard.elements.title.showTitle = false
+        this.schemaWizard.elements.subTitle.showTitle = false
+        this.schemaWizard.elements.mainImage.showTitle = false
+        this.schemaWizard.elements.content.showTitle = false
+
+        this.schemaWizard.sectionTypes.textItems.label = ''
+        this.schemaWizard.sectionTypes.images.label = ''
+        this.schemaWizard.sectionTypes.videos.label = ''
+        this.schemaWizard.sectionTypes.links.label = ''
+        this.schemaWizard.sectionTypes.textItems.showTitle = false
+        this.schemaWizard.sectionTypes.images.showTitle = false
+        this.schemaWizard.sectionTypes.videos.showTitle = false
+        this.schemaWizard.sectionTypes.links.showTitle = false
+        return
+      }
+
+      // Template-based defaults (store Hebrew literals so landing renderer can show labels)
+      this.schemaWizard.elements.title.label = this.$t('dataFieldsLocales.title') || 'title'
+      this.schemaWizard.elements.subTitle.label = this.$t('dataFieldsLocales.subTitle') || 'subTitle'
+      this.schemaWizard.elements.mainImage.label = this.$t('dataFieldsLocales.mainImage') || 'mainImage'
+      this.schemaWizard.elements.content.label = this.$t('dataFieldsLocales.content') || 'content'
+      this.schemaWizard.elements.title.showTitle = false
+      this.schemaWizard.elements.subTitle.showTitle = false
+      this.schemaWizard.elements.mainImage.showTitle = false
+      this.schemaWizard.elements.content.showTitle = false
+
+      this.schemaWizard.sectionTypes.textItems.label = this.$t('dataFieldsLocales.textItems') || 'textItems'
+      this.schemaWizard.sectionTypes.images.label = this.$t('dataFieldsLocales.images') || 'images'
+      this.schemaWizard.sectionTypes.videos.label = this.$t('dataFieldsLocales.videos') || 'videos'
+      this.schemaWizard.sectionTypes.links.label = this.$t('dataFieldsLocales.links') || 'links'
+      this.schemaWizard.sectionTypes.textItems.showTitle = true
+      this.schemaWizard.sectionTypes.images.showTitle = true
+      this.schemaWizard.sectionTypes.videos.showTitle = true
+      this.schemaWizard.sectionTypes.links.showTitle = true
+    },
+    sectionTypeLabelKey(sectionType) {
+      const map = {
+        textItems: 'organizationLocales.templateWizard.elements.section.textItems',
+        images: 'organizationLocales.templateWizard.elements.section.images',
+        videos: 'organizationLocales.templateWizard.elements.section.videos',
+        links: 'organizationLocales.templateWizard.elements.section.links'
+      }
+      return map[sectionType] || sectionType
+    },
+    updateSectionsOrderEffective(newEffectiveOrder) {
+      // Keep disabled section types in their existing relative order.
+      const disabled = (this.schemaWizard.sectionsOrder || []).filter(sec => !this.schemaWizard.sectionTypes?.[sec]?.enabled)
+      this.schemaWizard.sectionsOrder = [...newEffectiveOrder, ...disabled]
+    },
+    clone(obj) {
+      return JSON.parse(JSON.stringify(obj))
+    },
+    buildSchemaWizardTemplate() {
+      const wiz = this.schemaWizard
+      const base = wiz.startMode === 'blank' ? [] : this.clone(DEFAULT_SIMPLE_SCHEMA_TEMPLATE)
+
+      const ensureSections = () => {
+        if (base.find(f => f.fieldName === 'sections')) return
+        const templateSections = this.clone(DEFAULT_SIMPLE_SCHEMA_TEMPLATE).find(f => f.fieldName === 'sections')
+        if (templateSections) base.push(templateSections)
+      }
+      const ensureHeroFields = () => {
+        const heroFieldNames = ['title', 'subTitle', 'mainImage', 'content']
+        const defaults = this.clone(DEFAULT_SIMPLE_SCHEMA_TEMPLATE)
+        for (const name of heroFieldNames) {
+          if (base.find(f => f.fieldName === name)) continue
+          const def = defaults.find(f => f.fieldName === name)
+          if (def) base.push(def)
+        }
+      }
+      // Editor must always be able to create/edit these fields.
+      // The wizard only controls label/caption visibility (via title + hideTitleFromUi).
+      ensureHeroFields()
+      ensureSections()
+
+      const applyField = (fieldName, state) => {
+        const field = base.find(f => f.fieldName === fieldName)
+        if (!field) return
+        const mandatoryHeroFields = new Set(['title', 'subTitle', 'mainImage', 'content'])
+        const enabled = mandatoryHeroFields.has(fieldName) ? true : !!state.enabled
+        field.disabled = !enabled
+
+        // Respect empty string: '' means "no title", not fallback to default.
+        if (typeof state.label !== 'undefined') field.title = state.label
+        if (typeof state.showTitle !== 'undefined') field.hideTitleFromUi = !state.showTitle
+      }
+
+      applyField('title', wiz.elements.title)
+      applyField('subTitle', wiz.elements.subTitle)
+      applyField('mainImage', wiz.elements.mainImage)
+      applyField('content', wiz.elements.content)
+      applyField('sections', wiz.elements.sections)
+
+      const sectionsField = base.find(f => f.fieldName === 'sections')
+      if (wiz.elements.sections.enabled && sectionsField?.fieldOpts?.length) {
+        const allowed = new Set(Object.keys(wiz.sectionTypes).filter(k => wiz.sectionTypes[k].enabled))
+        sectionsField.fieldOpts = sectionsField.fieldOpts.filter(opt => {
+          const typeField = opt.find(c => c.type === 'TYPE')
+          const type = typeField?.defaultValue
+          return allowed.has(type)
+        })
+        // Apply titles + showTitle on the section header "title" field
+        sectionsField.fieldOpts.forEach(opt => {
+          const typeField = opt.find(c => c.type === 'TYPE')
+          const type = typeField?.defaultValue
+          const conf = wiz.sectionTypes[type]
+          if (!conf) return
+          const titleField = opt.find(c => c.fieldName === 'title' && c.type === 'TEXT')
+          if (titleField) {
+            if (typeof conf.label !== 'undefined') titleField.title = conf.label
+            titleField.hideTitleFromUi = !conf.showTitle
+          }
+        })
+      }
+
+      return base
+        .filter(f => f.type === 'SEPARATOR' || f.fieldName) // keep separators and valid fields
+    },
+    applySchemaWizardToOrg() {
+      if (!this.schemaWizard?.enabled) return
+      const releaseTypeId = this.organizationToEdit?.releaseTypes?.[0]?.id
+      if (!releaseTypeId) return
+
+      const dataFields = this.buildSchemaWizardTemplate()
+
+      if (!this.organizationToEdit.schemaTemplates) {
+        this.$set(this.organizationToEdit, 'schemaTemplates', {})
+      }
+      this.$set(this.organizationToEdit.schemaTemplates, releaseTypeId, {
+        version: 1,
+        dataFields,
+        tabsOrder: this.schemaWizard.elements.sections.enabled ? [...this.schemaWizard.sectionsOrder] : []
+      })
+      this.organizationToEdit.templateMode = 'schema'
+    },
+    loadSchemaWizardFromOrg(org) {
+      try {
+        if (!org || org.templateMode !== 'schema') return
+        this.isHydratingSchemaWizard = true
+        this.schemaWizard.enabled = true
+        const releaseTypeId = org?.releaseTypes?.[0]?.id
+        if (!releaseTypeId) return
+        const schemaTemplate = org?.schemaTemplates?.[releaseTypeId]
+        const dataFields = schemaTemplate?.dataFields
+        if (!Array.isArray(dataFields)) return
+
+        // Hydrate from saved schema
+        const fieldByName = (name) => dataFields.find(f => f?.fieldName === name)
+        const heroFieldNames = ['title', 'subTitle', 'mainImage', 'content']
+
+        heroFieldNames.forEach(fieldName => {
+          const def = fieldByName(fieldName)
+          if (!def) return
+          this.schemaWizard.elements[fieldName].enabled = true // mandatory fields
+          this.schemaWizard.elements[fieldName].label = typeof def.title !== 'undefined' ? def.title : ''
+          this.schemaWizard.elements[fieldName].showTitle = !def.hideTitleFromUi
+        })
+
+        const sectionsField = fieldByName('sections')
+        const sectionsEnabled = !sectionsField?.disabled
+        this.schemaWizard.elements.sections.enabled = !!sectionsEnabled
+
+        // Hydrate section types from LIST->fieldOpts TYPE defaultValue
+        const allSectionTypes = ['textItems', 'images', 'videos', 'links']
+        const fieldOpts = sectionsField?.fieldOpts || []
+        allSectionTypes.forEach(type => {
+          const opt = fieldOpts.find(optArr => (optArr || []).some(c => c?.type === 'TYPE' && c?.defaultValue === type))
+          const titleField = opt?.find(c => c?.fieldName === 'title' && c?.type === 'TEXT')
+          const enabled = !!opt
+          this.schemaWizard.sectionTypes[type].enabled = enabled
+          this.schemaWizard.sectionTypes[type].label = typeof titleField?.title !== 'undefined' ? titleField?.title : ''
+          this.schemaWizard.sectionTypes[type].showTitle = enabled ? !titleField?.hideTitleFromUi : false
+        })
+
+        if (Array.isArray(schemaTemplate?.tabsOrder)) this.schemaWizard.sectionsOrder = [...schemaTemplate.tabsOrder]
+      } catch (err) {
+        console.warn('Failed to load schema wizard from org', err)
+      } finally {
+        this.isHydratingSchemaWizard = false
+      }
+    },
     getAllRelevantTemplatesForReleaseType() {
       return templateUtils.getAllRelevantTemplatesForReleaseType(...arguments);
     },
@@ -501,6 +838,7 @@ export default {
     async saveOrganization() {
       if (!this.isOrganizationValid) return;
       const isNew = !this.organizationToEdit._id;
+      if (isNew || this.organizationToEdit.templateMode === 'schema') this.applySchemaWizardToOrg()
       this.organizationToEdit = JSON.parse(JSON.stringify(await this.$store.dispatch({ type: 'organization/saveItem', item: this.organizationToEdit })));
       this.itemBeforeEdit = JSON.parse(JSON.stringify(this.organizationToEdit));
       if (isNew) this.$router.push({params: {id: this.organizationToEdit._id}});
@@ -598,6 +936,7 @@ export default {
   created() {
     this.getOrganization();
     this.getAllDomains();
+    this.syncSchemaWizardDefaultsForStartMode(this.schemaWizard.startMode);
   },
   async beforeRouteLeave(to, from, next) {
     if (!this.didChange) return next();
@@ -606,6 +945,13 @@ export default {
     else return next(true);
   },
   watch: {
+    'schemaWizard.startMode': {
+      immediate: true,
+      handler(startMode) {
+        if (this.isHydratingSchemaWizard) return
+        this.syncSchemaWizardDefaultsForStartMode(startMode)
+      }
+    },
     '$route.params.id'() {
       this.getOrganization();
     },
@@ -633,6 +979,9 @@ export default {
             // Set default if preset is missing
             this.$set(org.storage, 'videoEncodingPreset', '720p')
           }
+
+          // Hydrate wizard state only for schema-mode orgs.
+          if (org.templateMode === 'schema') this.loadSchemaWizardFromOrg(org)
         }
       }
     }
@@ -726,6 +1075,41 @@ export default {
       .form-input {
         flex: 1;
       }
+    }
+
+    .template-wizard-card {
+      width: 100%;
+      padding: em(16px);
+      border: em(1px) solid var(--clr-0);
+      border-radius: em(12px);
+      background: rgba(0, 0, 0, 0.02);
+    }
+
+    .template-wizard-title {
+      font-weight: 700;
+      margin-bottom: em(12px);
+    }
+
+    .template-wizard-section {
+      font-weight: 650;
+    }
+
+    .template-wizard-divider {
+      padding-top: em(10px);
+      border-top: em(1px) solid var(--clr-0);
+      margin-top: em(4px);
+    }
+
+    .template-wizard-subsection {
+      font-weight: 600;
+      opacity: 0.95;
+    }
+
+    .template-wizard-row-key {
+      flex: 0 0 auto;
+      min-width: em(140px);
+      width: em(140px);
+      text-align: start;
     }
 
     .code-edit-modal {
