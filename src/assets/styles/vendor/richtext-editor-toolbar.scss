@@ -51,9 +51,44 @@
           width: 3.75rem; /* 60p.x */
         }
       }
+
+      .ql-picker.ql-header {
+        width: 6.5rem !important;
+        min-width: 6.5rem !important;
+      }
+
+      .ql-picker.ql-size,
+      .ql-picker.ql-font {
+        width: 5.25rem !important;
+        min-width: 5.25rem !important;
+      }
+
+      .ql-picker.ql-direction {
+        width: 4.75rem !important;
+        min-width: 4.75rem !important;
+      }
       button {
         height: 1.563rem !important; /* 25p.x */
         width: 1.563rem !important; /* 25p.x */
+      }
+
+      /* Quill injects two SVGs in direction buttons; force a single icon per state/value */
+      button.ql-direction[value='rtl'] svg:nth-of-type(1) {
+        display: none !important;
+      }
+      button.ql-direction[value='rtl'] svg:nth-of-type(2) {
+        display: inline-block !important;
+        transform: none !important;
+        -webkit-transform: none !important;
+      }
+      button.ql-direction[value='ltr'] svg:nth-of-type(1) {
+        display: none !important;
+      }
+      button.ql-direction[value='ltr'] svg:nth-of-type(2) {
+        display: inline-block !important;
+        transform: scaleX(-1) !important;
+        -webkit-transform: scaleX(-1) !important;
+        transform-origin: center;
       }
       svg {
         height: 1.25rem !important; /* 20p.x */
@@ -68,11 +103,51 @@
           border-inline-end: 0.125rem solid rgb(219, 219, 219);
         }
       }
+
+      [data-tooltip] {
+        position: relative;
+      }
+
+      [data-tooltip]:hover::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: calc(100% + 0.35rem);
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: #fff;
+        font-size: 0.7rem;
+        line-height: 1.2;
+        padding: 0.2rem 0.35rem;
+        border-radius: 0.2rem;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 50;
+      }
+    }
+
+    /* Keep full toolbar RTL layout, but force align controls order to left-center-right */
+    .ql-formats:has(.ql-align) {
+      direction: ltr !important;
     }
   }
 
   .ql-editor {
     width: 100%;
+    direction: rtl;
+    unicode-bidi: plaintext;
+  }
+
+  .ql-editor .ql-align-left {
+    text-align: left !important;
+  }
+
+  .ql-editor .ql-align-center {
+    text-align: center !important;
+  }
+
+  .ql-editor .ql-align-right {
+    text-align: right !important;
   }
 
   .custom-btn {

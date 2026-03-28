@@ -118,6 +118,17 @@
             <!-- </div> -->
           </div>
           <div>
+            <label
+              v-if="isSingleLookSelectorVisible(currVal, idx)"
+              class="landing2-singlelook-item-select flex align-center gap10"
+            >
+              <input
+                type="checkbox"
+                :checked="!!currVal?.singleLookSelected"
+                @change="ev => onSingleLookItemToggle(ev.target.checked, idx)"
+              />
+              <span>{{tOrTitle('singleLookSelected')}}</span>
+            </label>
             <TableActionBtns :allowEmptyArray="true" class="flex-1" :value="value" @input="val => $emit('input', val, basePath)" :idx="idx"/>
           </div>
         </div>
@@ -137,7 +148,7 @@
 import { Utils } from '@/apps/common/modules/common/services/util.service';
 import FormInput from '@/apps/common/modules/common/cmps/FormInput.vue';
 // import FileInput from '@/apps/common/modules/common/cmps/FileInput.vue';
-import { VueEditor } from "vue2-editor";
+import { VueEditor, Quill } from 'vue2-editor'
 import { createItemForDynamicForm } from '../../../common/services/dynamicFormService';
 import ReleasePicker from './ReleasePicker.vue';
 import ReleaseIdsPicker from './ReleaseIdsPicker.vue';
@@ -150,6 +161,12 @@ import { getSvgs } from '@/assets/images/svgs';
 
 import evManager from '@/apps/common/modules/common/services/event-emmiter.service.js';
 import DbSelect from '../../../../../common/modules/common/cmps/DbSelect.vue';
+
+// Ensure "left" is persisted as an explicit Quill alignment class (`ql-align-left`)
+// so it can override RTL defaults in both editor and landing rendering.
+const QuillAlignClass = Quill.import('attributors/class/align')
+QuillAlignClass.whitelist = ['left', 'center', 'right', 'justify']
+Quill.register(QuillAlignClass, true)
 
 export default {
   name: 'DynamicInput',
@@ -188,6 +205,153 @@ export default {
     }
   },
   methods: {
+    applyRtlDefaultsToRichTextEditor() {
+      try {
+        const editorRef = this.$refs.input
+        const quill = editorRef?.quill
+        if (!quill) return
+
+        const plainText = `${quill.getText() || ''}`.replace(/\u200B/g, '').trim()
+        const isEffectivelyEmpty = !plainText
+
+        // Apply RTL defaults only for empty/new content.
+        // Do NOT rewrite existing lines, otherwise user-set left/center formatting gets lost.
+        if (isEffectivelyEmpty) {
+          // Ensure toolbar direction reflects RTL even when there is no active text selection.
+          // Quill uses current selection formats; with empty editor, selection can be undefined until first input.
+          try {
+            quill.setSelection(0, 0, 'silent')
+          } catch (e) {}
+          quill.format('direction', 'rtl', 'silent')
+          quill.format('align', 'right', 'silent')
+        }
+
+        // Keep DOM direction aligned with Quill delta attributes
+        if (quill.root) {
+          quill.root.setAttribute('dir', 'rtl')
+          quill.root.style.direction = 'rtl'
+        }
+      } catch (e) {}
+    },
+    decorateRichTextToolbarTitles() {
+      try {
+        const editorRef = this.$refs.input
+        const quill = editorRef?.quill
+        if (!quill) return false
+
+        const toolbarModule = quill.getModule && quill.getModule('toolbar')
+        const toolbarEl =
+          toolbarModule?.container ||
+          quill?.container?.querySelector?.('.ql-toolbar') ||
+          quill?.root?.closest?.('.ql-container')?.querySelector?.('.ql-toolbar') ||
+          quill?.root?.parentElement?.querySelector?.('.ql-toolbar')
+
+        if (!toolbarEl) return false
+
+        const setTitle = (el, title) => {
+          if (!el || !title) return
+          el.setAttribute('title', `${title}`)
+          el.setAttribute('aria-label', `${title}`)
+          el.setAttribute('data-tooltip', `${title}`)
+        }
+
+        const classTitleMap = {
+          'ql-bold': 'Bold',
+          'ql-italic': 'Italic',
+          'ql-underline': 'Underline',
+          'ql-strike': 'Strikethrough'
+        }
+
+        const buttonTitle = (btn) => {
+          for (const cls of Object.keys(classTitleMap)) {
+            if (btn.classList?.contains(cls)) return classTitleMap[cls]
+          }
+
+          // Quill toolbar buttons carry the chosen value as `value`/`data-value`.
+          const v = btn.getAttribute('value') || btn.getAttribute('data-value') || btn.textContent?.trim() || ''
+
+          if (btn.classList?.contains('ql-direction')) {
+            return v === 'rtl' ? 'Direction: RTL' : 'Direction: LTR'
+          }
+          if (btn.classList?.contains('ql-align')) {
+            if (v === 'center') return 'Align center'
+            if (v === 'right') return 'Align right'
+            if (v === 'justify') return 'Align justify'
+            return 'Align left'
+          }
+
+          if (btn.classList?.contains('ql-list')) {
+            return `List: ${v || 'item'}`
+          }
+
+          return v
+        }
+
+        const pickerItemTitle = (item) => {
+          const v = item.getAttribute('data-value') || item.textContent?.trim()
+          if (!v) return ''
+          const picker = item.closest?.('.ql-picker')
+          if (picker?.classList?.contains('ql-header')) return `Header: ${v}`
+          if (picker?.classList?.contains('ql-direction')) return `Direction: ${v.toUpperCase()}`
+          if (picker?.classList?.contains('ql-align')) return `Align: ${v}`
+          return v
+        }
+
+        const labelTitle = (label) => {
+          const picker = label.closest?.('.ql-picker')
+          if (picker?.classList?.contains('ql-header')) return 'Header'
+          if (picker?.classList?.contains('ql-direction')) return 'Text direction'
+          if (picker?.classList?.contains('ql-align')) return 'Alignment'
+          return label.textContent?.trim() || ''
+        }
+
+        toolbarEl.querySelectorAll('button').forEach((btn) => {
+          const t = buttonTitle(btn)
+          setTitle(btn, t)
+        })
+
+        toolbarEl.querySelectorAll('.ql-picker-label').forEach((label) => {
+          const t = labelTitle(label)
+          setTitle(label, t)
+        })
+
+        toolbarEl.querySelectorAll('.ql-picker-item').forEach((item) => {
+          const t = pickerItemTitle(item)
+          setTitle(item, t)
+        })
+        return true
+      } catch (e) {}
+      return false
+    },
+    setupRichTextToolbarEnhancements(retries = 12) {
+      try {
+        const editorRef = this.$refs.input
+        const quill = editorRef?.quill
+        if (!quill) {
+          if (retries > 0) setTimeout(() => this.setupRichTextToolbarEnhancements(retries - 1), 120)
+          return
+        }
+        const toolbarModule = quill.getModule && quill.getModule('toolbar')
+        const toolbarEl =
+          toolbarModule?.container ||
+          quill?.container?.querySelector?.('.ql-toolbar') ||
+          quill?.root?.closest?.('.ql-container')?.querySelector?.('.ql-toolbar') ||
+          quill?.root?.parentElement?.querySelector?.('.ql-toolbar')
+        if (!toolbarEl) {
+          if (retries > 0) setTimeout(() => this.setupRichTextToolbarEnhancements(retries - 1), 120)
+          return
+        }
+
+        const ok = this.decorateRichTextToolbarTitles()
+        if (!ok && retries > 0) {
+          setTimeout(() => this.setupRichTextToolbarEnhancements(retries - 1), 120)
+          return
+        }
+        setTimeout(() => this.decorateRichTextToolbarTitles(), 80)
+        setTimeout(() => this.decorateRichTextToolbarTitles(), 240)
+        setTimeout(() => this.decorateRichTextToolbarTitles(), 700)
+      } catch (e) {}
+    },
     tOrTitle(subKey) {
       if (!subKey) return subKey;
       // const key = `releaseLocales.dataFields.${subKey}`;
@@ -256,16 +420,33 @@ export default {
           break;
         case 'LONGRICHTEXT':
         case 'RICHTEXT':
-          // this.propsToPass = { ...propsToPass, width: 400 };
-          // this.propsToPass = { ...propsToPass, style: 'direction: ltr' };
-          setTimeout(() => {
-            try {
-              // this.$refs.input.quill.format('align', 'right');
-              const quill = this.$refs.input.quill;
-              quill.formatLine(quill.getSelection().index, quill.getSelection().length, { align: 'right' }, 'silent');
-              // window.scroll(0, 0);
-            } catch(e) {}
-          }, 10);
+          // Documented valid Quill/vue2-editor toolbar (full set).
+          const defaultRichToolbar = [
+            [{ header: [1, 2, 3, 4, 5, 6, false] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            ['blockquote', 'code-block'],
+            [{ list: 'ordered' }, { list: 'bullet' }],
+            [{ script: 'sub' }, { script: 'super' }],
+            [{ indent: '-1' }, { indent: '+1' }],
+            [{ align: '' }, { align: 'center' }, { align: 'right' }, { align: 'justify' }],
+            // One RTL and one LTR command.
+            [{ direction: 'rtl' }, { direction: 'ltr' }],
+            [{ size: ['small', false, 'large', 'huge'] }],
+            [{ color: [] }, { background: [] }],
+            [{ font: [] }],
+            ['link', 'image', 'video'],
+            ['clean']
+          ]
+          this.propsToPass = {
+            ...propsToPass,
+            editorToolbar: propsToPass.editorToolbar || defaultRichToolbar
+          }
+          // Quill defaults to LTR unless direction format is applied.
+          // Apply RTL defaults for release editor content.
+          this.$nextTick(() => setTimeout(() => {
+            this.applyRtlDefaultsToRichTextEditor()
+            this.setupRichTextToolbarEnhancements()
+          }, 10))
           this.cmpName = 'VueEditor';
           break;
         case 'TABLE':
@@ -474,6 +655,29 @@ export default {
     createNewItem(dataFields) {
       return createItemForDynamicForm(dataFields);
     },
+    isTextItemsSubItemsList() {
+      const base = `${this.basePath || ''}`
+      return this.dataFieldToRender?.type === 'LIST' && /^sections\.\d+\.textItems$/.test(base)
+    },
+    isSingleLookModeEnabledForCurrentList() {
+      if (!this.isTextItemsSubItemsList()) return false
+      const sectionBasePath = `${this.basePath}`.replace(/\.textItems$/, '')
+      const isSingleLook = !!this.getVal(this.parentItem, `${sectionBasePath}.singleLook`)
+      const isSubitemsLook = !!this.getVal(this.parentItem, `${sectionBasePath}.subitemsLook`)
+      return isSingleLook && !isSubitemsLook
+    },
+    isSingleLookSelectorVisible(currVal) {
+      if (!this.isSingleLookModeEnabledForCurrentList()) return false
+      return !!currVal
+    },
+    onSingleLookItemToggle(isChecked, idx) {
+      const list = Array.isArray(this.value) ? this.value : []
+      const nextList = list.map((item, itemIdx) => ({
+        ...(item || {}),
+        singleLookSelected: isChecked ? (itemIdx === idx) : false
+      }))
+      this.$emit('input', nextList, this.basePath)
+    }
   },
   mounted() {
     this.initCmpData();

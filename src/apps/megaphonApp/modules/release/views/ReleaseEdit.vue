@@ -192,6 +192,57 @@ export default {
         // Feature is NOT enabled - hide encryptedVideos field
         filteredFields = filteredFields.filter(field => field.fieldName !== 'encryptedVideos');
       }
+
+      // Non-legacy (schema) editing mode: hide `showInLargeDesign` toggle for textItems sections.
+      // Mode marker in data: `organization.templateMode === 'schema'`.
+      const isSchemaMode = this.org?.templateMode === 'schema'
+      if (isSchemaMode) {
+        filteredFields = filteredFields.map((field) => {
+          if (field?.fieldName !== 'sections' || field?.type !== 'LIST' || !Array.isArray(field?.fieldOpts)) return field
+          const nextFieldOpts = field.fieldOpts.map((opt) => {
+            if (!Array.isArray(opt)) return opt
+            const typeDef = opt.find((f) => f?.type === 'TYPE')
+            if (typeDef?.defaultValue !== 'textItems') return opt
+            const withoutLargeDesign = opt.filter((f) => f?.fieldName !== 'largeDesign')
+            const hasSubitemsLook = withoutLargeDesign.some((f) => f?.fieldName === 'subitemsLook')
+            const hasSingleLook = withoutLargeDesign.some((f) => f?.fieldName === 'singleLook')
+            const hasSingleLookImageLeft = withoutLargeDesign.some((f) => f?.fieldName === 'singleLookImageLeft')
+            if (hasSubitemsLook && hasSingleLook && hasSingleLookImageLeft) return withoutLargeDesign
+            const subitemsLookField = {
+              type: 'CHECKBOX',
+              title: 'subitemsLook',
+              fieldName: 'subitemsLook'
+            }
+            const singleLookField = {
+              type: 'CHECKBOX',
+              title: 'singleLook',
+              fieldName: 'singleLook'
+            }
+            const singleLookImageLeftField = {
+              type: 'CHECKBOX',
+              title: 'singleLookImageLeft',
+              fieldName: 'singleLookImageLeft'
+            }
+            const moreInfoIdx = withoutLargeDesign.findIndex((f) => f?.fieldName === 'moreInfo')
+            if (moreInfoIdx === -1) {
+              return [
+                ...withoutLargeDesign,
+                ...(hasSubitemsLook ? [] : [subitemsLookField]),
+                ...(hasSingleLook ? [] : [singleLookField]),
+                ...(hasSingleLookImageLeft ? [] : [singleLookImageLeftField])
+              ]
+            }
+            const next = [...withoutLargeDesign]
+            const inserts = []
+            if (!hasSubitemsLook) inserts.push(subitemsLookField)
+            if (!hasSingleLook) inserts.push(singleLookField)
+            if (!hasSingleLookImageLeft) inserts.push(singleLookImageLeftField)
+            next.splice(moreInfoIdx + 1, 0, ...inserts)
+            return next
+          })
+          return { ...field, fieldOpts: nextFieldOpts }
+        })
+      }
       
       this.dataFields = filteredFields;
     },
@@ -322,6 +373,30 @@ export default {
         return;
       }
       Utils.setDeepVal(this.itemToEdit.releaseData, fieldPath, val);
+
+      // landing2 textItems mode toggles must be mutually exclusive
+      if (/^sections\.\d+\.(singleLook|subitemsLook)$/.test(fieldPath) && !!val) {
+        const sectionPath = fieldPath.replace(/\.(singleLook|subitemsLook)$/, '')
+        const changedFieldName = fieldPath.endsWith('.singleLook') ? 'singleLook' : 'subitemsLook'
+        const oppositeFieldName = changedFieldName === 'singleLook' ? 'subitemsLook' : 'singleLook'
+        Utils.setDeepVal(this.itemToEdit.releaseData, `${sectionPath}.${oppositeFieldName}`, false)
+      }
+
+      // schema-only textItems "single look":
+      // when enabling and no explicit row selected yet, default to first sub-item.
+      if (/^sections\.\d+\.singleLook$/.test(fieldPath) && !!val) {
+        const sectionPath = fieldPath.replace(/\.singleLook$/, '')
+        const itemsPath = `${sectionPath}.textItems`
+        const items = Utils.getDeepVal(this.itemToEdit.releaseData, itemsPath)
+        if (Array.isArray(items) && items.length) {
+          const hasSelected = items.some((item) => !!item?.singleLookSelected)
+          if (!hasSelected) {
+            const nextItems = items.map((item, idx) => ({ ...(item || {}), singleLookSelected: idx === 0 }))
+            Utils.setDeepVal(this.itemToEdit.releaseData, itemsPath, nextItems)
+          }
+        }
+      }
+
       this.itemToEdit.releaseData = {...this.itemToEdit.releaseData};
       this.$forceUpdate();
     },
