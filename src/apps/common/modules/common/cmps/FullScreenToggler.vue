@@ -145,7 +145,7 @@ export default {
     .content {
       height: 100% !important;
       width: 100% !important;
-      object-fit: cover !important;
+      object-fit: contain !important;
       max-width: unset !important;
       max-height: unset !important;
       margin: auto 0 !important;

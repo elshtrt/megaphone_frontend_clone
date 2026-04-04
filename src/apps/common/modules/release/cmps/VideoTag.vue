@@ -112,6 +112,10 @@ export default {
 
       this.initWatchSession();
       this.startDomWatermark();
+      if (!this.isNativeSubtitleWatermarkSupported()) {
+        this.unbindNativeWatermarkEvents();
+        this.stopNativeWatermark();
+      }
 
       // For encrypted / yes-org: when we have fileId + organizationId but no play URL, fetch play URL first.
       let effectiveSrc = this.src;
@@ -129,7 +133,12 @@ export default {
       }
 
       if (!effectiveSrc) return;
-      this.bindNativeWatermarkEvents();
+      if (this.isNativeSubtitleWatermarkSupported()) {
+        this.bindNativeWatermarkEvents();
+      } else {
+        this.unbindNativeWatermarkEvents();
+        this.stopNativeWatermark();
+      }
 
       // HLS: .m3u8 or KAN-style play URL (/file/play/TOKEN — no .m3u8 in path but backend serves m3u8)
       const isHls = (this.format === 'm3u8') ||
@@ -227,6 +236,15 @@ export default {
       if (!this.logSessions) return;
       
       this.SessionService = new mediaSessionService.MediaPlaySession(this.organization, this.loggedUser, this.fileItem, this.$refs.elVideo, config.baseApiUrl);
+    },
+    isNativeSubtitleWatermarkSupported() {
+      if (typeof navigator === 'undefined') return false;
+      const ua = navigator.userAgent || '';
+      const isAndroid = /Android/i.test(ua);
+      if (isAndroid) return false;
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isMac = /Macintosh|Mac OS X/i.test(ua);
+      return isIOS || isMac;
     },
 
     startDomWatermark() {
@@ -365,6 +383,7 @@ STYLE
       this.nativeWatermarkMode = 'none';
     },
     startNativeWatermark({ forPip = false } = {}) {
+      if (!this.isNativeSubtitleWatermarkSupported()) return;
       const message = this.getNativeWatermarkMessage();
       if (!message || !this.useWterMark) return;
       this.stopDomWatermark();
@@ -374,6 +393,7 @@ STYLE
       this.nativeWatermarkMode = forPip ? 'pip' : 'fullscreen';
     },
     onNativePresentationMode(mode) {
+      if (!this.isNativeSubtitleWatermarkSupported()) return;
       if (!this.useWterMark) return;
       if (mode === 'pip') {
         this.startNativeWatermark({ forPip: true });
@@ -389,6 +409,7 @@ STYLE
     },
     bindNativeWatermarkEvents() {
       this.unbindNativeWatermarkEvents();
+      if (!this.isNativeSubtitleWatermarkSupported()) return;
       const video = this.$refs.elVideo;
       if (!video || !this.useWterMark) return;
 
