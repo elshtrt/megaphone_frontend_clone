@@ -54,6 +54,11 @@ export default {
       WatermarkService: null,
       keyboardHandler: null,
       playbackError: null,
+      nativeWatermarkTrackEl: null,
+      nativeWatermarkBlobUrl: null,
+      nativeWatermarkRefreshInterval: null,
+      nativeWatermarkMode: 'none', // none | fullscreen | pip
+      nativeEventsCleanup: null,
     }
   },
   watch: {
@@ -106,9 +111,7 @@ export default {
       if (!elVideo) return;
 
       this.initWatchSession();
-      if (this.useWterMark) {
-        this.WatermarkService = new VideoTagWatermarkService(this.$refs.elVideo, this.$refs.elContainer, this.loggedUser.email || this.watermarkMsg.split('|').join('</p><p>'));
-      }
+      this.startDomWatermark();
 
       // For encrypted / yes-org: when we have fileId + organizationId but no play URL, fetch play URL first.
       let effectiveSrc = this.src;
@@ -126,6 +129,7 @@ export default {
       }
 
       if (!effectiveSrc) return;
+      this.bindNativeWatermarkEvents();
 
       // HLS: .m3u8 or KAN-style play URL (/file/play/TOKEN — no .m3u8 in path but backend serves m3u8)
       const isHls = (this.format === 'm3u8') ||
@@ -209,10 +213,12 @@ export default {
       }
     },
     destroy() {
+      this.unbindNativeWatermarkEvents();
+      this.stopNativeWatermark();
       this.hls?.destroy();
       this.hls = null;
       this.SessionService?.destroy();
-      this.WatermarkService?.destroy();
+      this.stopDomWatermark();
       this.playbackError = null;
     },
 
@@ -221,6 +227,206 @@ export default {
       if (!this.logSessions) return;
       
       this.SessionService = new mediaSessionService.MediaPlaySession(this.organization, this.loggedUser, this.fileItem, this.$refs.elVideo, config.baseApiUrl);
+    },
+
+    startDomWatermark() {
+      if (!this.useWterMark) return;
+      if (!this.$refs.elVideo || !this.$refs.elContainer) return;
+      if (this.WatermarkService) return;
+      this.WatermarkService = new VideoTagWatermarkService(
+        this.$refs.elVideo,
+        this.$refs.elContainer,
+        this.loggedUser.email || this.watermarkMsg.split('|').join('</p><p>')
+      );
+    },
+    stopDomWatermark() {
+      this.WatermarkService?.destroy();
+      this.WatermarkService = null;
+    },
+    getNativeWatermarkMessage() {
+      return String(this.loggedUser?.email || this.watermarkMsg || '').trim();
+    },
+    formatVttTime(seconds) {
+      const s = Math.max(0, Number(seconds) || 0);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = Math.floor(s % 60);
+      const ms = Math.floor((s - Math.floor(s)) * 1000);
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+    },
+    buildNativeWatermarkVtt(message, { forPip = false } = {}) {
+      const wmText = String(message || '').trim();
+      if (!wmText) return 'WEBVTT\n\n';
+      if (forPip) {
+        return `WEBVTT
+
+STYLE
+::cue {
+  color: rgba(255, 255, 255, 0.34);
+  background-color: rgba(0, 0, 0, 0);
+  text-shadow: none;
+  font-size: 86%;
+}
+
+00:00:00.000 --> 23:59:59.000
+${wmText}
+
+`;
+      }
+      const cueCount = 900;
+      const interval = 2.5;
+      const duration = 2.5;
+      const lines = [6, 14, 22, 30, 38, 46, 54, 62, 70, 78, 86];
+      const positions = [4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 84];
+      let vtt = `WEBVTT
+
+STYLE
+::cue {
+  color: rgba(255, 255, 255, 0.34);
+  background-color: rgba(0, 0, 0, 0);
+  text-shadow: none;
+  font-size: 86%;
+}
+
+`;
+      for (let i = 0; i < cueCount; i += 1) {
+        const start = i * interval;
+        const end = start + duration;
+        const line = lines[Math.floor(Math.random() * lines.length)];
+        const position = positions[Math.floor(Math.random() * positions.length)];
+        const size = 16 + Math.floor(Math.random() * 8);
+        vtt += `${this.formatVttTime(start)} --> ${this.formatVttTime(end)} align:start line:${line}% position:${position}% size:${size}%\n`;
+        const marker = i % 2 === 0 ? '\u200B' : '\u200C';
+        vtt += `${wmText}${marker}\n\n`;
+      }
+      return vtt;
+    },
+    applyNativeWatermarkTrackSource(message, mode = 'showing', { forPip = false } = {}) {
+      const video = this.$refs.elVideo;
+      if (!video) return null;
+      const desiredKind = forPip ? 'captions' : 'subtitles';
+      let trackEl = this.nativeWatermarkTrackEl;
+      if (trackEl && trackEl.kind !== desiredKind) {
+        try { if (video.contains(trackEl)) video.removeChild(trackEl); } catch (err) {}
+        trackEl = null;
+        this.nativeWatermarkTrackEl = null;
+      }
+      if (!trackEl) {
+        trackEl = document.createElement('track');
+        trackEl.kind = desiredKind;
+        trackEl.label = 'Secure Watermark';
+        trackEl.srclang = 'he';
+        video.appendChild(trackEl);
+        this.nativeWatermarkTrackEl = trackEl;
+      }
+      const vttText = this.buildNativeWatermarkVtt(message, { forPip });
+      const blob = new Blob([vttText], { type: 'text/vtt' });
+      const nextUrl = URL.createObjectURL(blob);
+      const prevUrl = this.nativeWatermarkBlobUrl;
+      this.nativeWatermarkBlobUrl = nextUrl;
+      trackEl.src = nextUrl;
+
+      const track = trackEl.track;
+      if (track) {
+        try { track.mode = mode; } catch (err) {}
+      }
+      try {
+        for (let i = 0; i < video.textTracks.length; i += 1) {
+          video.textTracks[i].mode = video.textTracks[i] === track ? mode : 'hidden';
+        }
+      } catch (err) {}
+
+      if (prevUrl) {
+        setTimeout(() => {
+          try { URL.revokeObjectURL(prevUrl); } catch (err) {}
+        }, 1000);
+      }
+      return track;
+    },
+    stopNativeWatermark() {
+      if (this.nativeWatermarkRefreshInterval) {
+        clearInterval(this.nativeWatermarkRefreshInterval);
+        this.nativeWatermarkRefreshInterval = null;
+      }
+      if (this.nativeWatermarkBlobUrl) {
+        try { URL.revokeObjectURL(this.nativeWatermarkBlobUrl); } catch (err) {}
+        this.nativeWatermarkBlobUrl = null;
+      }
+      const video = this.$refs.elVideo;
+      if (this.nativeWatermarkTrackEl) {
+        try { this.nativeWatermarkTrackEl.track.mode = 'hidden'; } catch (err) {}
+        try {
+          if (video && video.contains(this.nativeWatermarkTrackEl)) {
+            video.removeChild(this.nativeWatermarkTrackEl);
+          }
+        } catch (err) {}
+      }
+      this.nativeWatermarkTrackEl = null;
+      this.nativeWatermarkMode = 'none';
+    },
+    startNativeWatermark({ forPip = false } = {}) {
+      const message = this.getNativeWatermarkMessage();
+      if (!message || !this.useWterMark) return;
+      this.stopDomWatermark();
+      this.stopNativeWatermark();
+      const track = this.applyNativeWatermarkTrackSource(message, 'showing', { forPip });
+      if (!track) return;
+      this.nativeWatermarkMode = forPip ? 'pip' : 'fullscreen';
+    },
+    onNativePresentationMode(mode) {
+      if (!this.useWterMark) return;
+      if (mode === 'pip') {
+        this.startNativeWatermark({ forPip: true });
+        return;
+      }
+      if (mode === 'fullscreen') {
+        this.startNativeWatermark();
+        return;
+      }
+      // inline
+      this.stopNativeWatermark();
+      this.startDomWatermark();
+    },
+    bindNativeWatermarkEvents() {
+      this.unbindNativeWatermarkEvents();
+      const video = this.$refs.elVideo;
+      if (!video || !this.useWterMark) return;
+
+      const onFullscreenChange = () => {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+        this.onNativePresentationMode(fsEl ? 'fullscreen' : 'inline');
+      };
+      const onEnterPiP = () => this.onNativePresentationMode('pip');
+      const onLeavePiP = () => {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+        this.onNativePresentationMode(fsEl ? 'fullscreen' : 'inline');
+      };
+      const onWebkitModeChanged = () => {
+        const mode = video.webkitPresentationMode;
+        if (mode === 'picture-in-picture') return this.onNativePresentationMode('pip');
+        if (mode === 'fullscreen') return this.onNativePresentationMode('fullscreen');
+        return this.onNativePresentationMode('inline');
+      };
+
+      document.addEventListener('fullscreenchange', onFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+      video.addEventListener('enterpictureinpicture', onEnterPiP);
+      video.addEventListener('leavepictureinpicture', onLeavePiP);
+      video.addEventListener('webkitpresentationmodechanged', onWebkitModeChanged);
+
+      this.nativeEventsCleanup = () => {
+        document.removeEventListener('fullscreenchange', onFullscreenChange);
+        document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+        video.removeEventListener('enterpictureinpicture', onEnterPiP);
+        video.removeEventListener('leavepictureinpicture', onLeavePiP);
+        video.removeEventListener('webkitpresentationmodechanged', onWebkitModeChanged);
+      };
+    },
+    unbindNativeWatermarkEvents() {
+      if (this.nativeEventsCleanup) {
+        this.nativeEventsCleanup();
+        this.nativeEventsCleanup = null;
+      }
     },
     
     preventSaveActions() {
