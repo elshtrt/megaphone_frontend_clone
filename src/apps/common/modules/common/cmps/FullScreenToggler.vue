@@ -19,29 +19,68 @@ export default {
     }
   },
   methods: {
-    toggle() {
-      this.fullScreenMode = !this.fullScreenMode;
-      if (this.fullScreenMode) {
-        document.documentElement.requestFullscreen();
-      } else {
-        document.exitFullscreen();
+    async toggle() {
+      const shouldEnter = !this.fullScreenMode
+      this.fullScreenMode = shouldEnter
+      this.applyPageFullscreenLock(this.fullScreenMode)
+      try {
+        if (shouldEnter) {
+          await this.requestDocumentFullscreen()
+        } else {
+          await this.exitDocumentFullscreen()
+        }
+      } catch (e) {
+        this.syncFullscreenState()
       }
     },
 
+    requestDocumentFullscreen() {
+      const el = document.documentElement
+      if (el.requestFullscreen) return el.requestFullscreen()
+      if (el.webkitRequestFullscreen) return el.webkitRequestFullscreen()
+      if (el.mozRequestFullScreen) return el.mozRequestFullScreen()
+      if (el.msRequestFullscreen) return el.msRequestFullscreen()
+      return Promise.resolve()
+    },
+    exitDocumentFullscreen() {
+      if (document.exitFullscreen) return document.exitFullscreen()
+      if (document.webkitExitFullscreen) return document.webkitExitFullscreen()
+      if (document.mozCancelFullScreen) return document.mozCancelFullScreen()
+      if (document.msExitFullscreen) return document.msExitFullscreen()
+      return Promise.resolve()
+    },
+    getFullscreenElement() {
+      return document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement ||
+        document.msFullscreenElement
+    },
+    syncFullscreenState() {
+      this.fullScreenMode = Boolean(this.getFullscreenElement())
+      this.applyPageFullscreenLock(this.fullScreenMode)
+    },
     onFullScreenChange() {
-      if (document.fullscreenElement) {
-
-      } else {
-        this.fullScreenMode = false;
-      }
-    }
+      this.syncFullscreenState()
+    },
+    applyPageFullscreenLock(locked) {
+      const overflow = locked ? 'hidden' : ''
+      document.documentElement.style.overflow = overflow
+      document.body.style.overflow = overflow
+    },
   },
   created() {
-    document.addEventListener('fullscreenchange', this.onFullScreenChange);
-    if (this.initFullScreen) this.toggle();
+    document.addEventListener('fullscreenchange', this.onFullScreenChange)
+    document.addEventListener('webkitfullscreenchange', this.onFullScreenChange)
+    document.addEventListener('mozfullscreenchange', this.onFullScreenChange)
+    document.addEventListener('MSFullscreenChange', this.onFullScreenChange)
+    if (this.initFullScreen) this.toggle()
   },
   destroyed() {
-    document.removeEventListener('fullscreenchange', this.onFullScreenChange);
+    document.removeEventListener('fullscreenchange', this.onFullScreenChange)
+    document.removeEventListener('webkitfullscreenchange', this.onFullScreenChange)
+    document.removeEventListener('mozfullscreenchange', this.onFullScreenChange)
+    document.removeEventListener('MSFullscreenChange', this.onFullScreenChange)
+    this.applyPageFullscreenLock(false)
   },
   computed: {
     thinClass() {
@@ -115,11 +154,6 @@ export default {
     display: none;
   }
 
-}
-@media (display-mode: fullscreen) {
-  * {
-    overflow: hidden;
-  }
 }
 .fullScreenToggler {
   &.fullScreen {
